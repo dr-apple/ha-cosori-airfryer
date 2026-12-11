@@ -169,6 +169,7 @@ Save meals you cook often – both baskets with food, program, temperature and t
 |---|---|
 | <img src="docs/images/gerichte.png" alt="Saved dishes" width="360"> | <img src="docs/images/gericht-bearbeiten.png" alt="Edit a dish" width="360"> |
 
+- **Save what you set:** set the panel as usual and tap **💾 Save** instead of starting – or start, and the card asks whether to save it as a dish (tick *Don't ask again*, or set `ask_save: false` in the card, to turn that off; it does not ask when a saved dish already has exactly these settings). You only add the name and the food.
 - **Sync:** both baskets finish together. Each basket waits *longest time minus its own*: fries 16 min + chicken 40 min → the chicken starts at once, the fries after 24 min. The integration only computes the delay; the fryer's own Sync holds the shorter basket (as when pressing Sync on the device), so the timing also survives a Home Assistant restart. Without Sync both baskets start right away.
 - **One basket from a dish:** ▶ Basket 1 / ▶ Basket 2 start just that basket with its saved settings. A single basket is not a preset type of its own – it is always part of a dish.
 - **⇄ Swap baskets:** the settings belong to the food, not to the basket number. Swapping puts the fries (200 °C, 16 min) into basket 2 and the chicken (190 °C, 40 min) into basket 1 – **for this start only**; the saved dish stays unchanged. For a permanent change use *Edit* or *Duplicate*.

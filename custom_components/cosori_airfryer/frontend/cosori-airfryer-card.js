@@ -6,6 +6,7 @@
  *   device_id: <optional, first Cosori fryer if omitted>
  *   model: <optional: twinfry | turbotower | dualblaze | turboblaze | cs158 | cs358; auto-detected>
  *   image: <optional own picture URL; front view, 4:3>
+ *   ask_save: <optional false: do not ask after a start whether to save it as a dish>
  *
  * Wide card (>= 640 px): the photo itself is the remote control.
  * Narrow card: the photo shows the live state; a tap opens a large control
@@ -39,6 +40,9 @@ const T = {
     waits: "startet nach {m} min", shake: "Schütteln", shakeHint: "Push bei Halbzeit zum Schütteln/Wenden",
     syncHint: "Beide Körbe werden gleichzeitig fertig", program: "Programm", temp: "Temperatur", time: "Zeit",
     started: "Gestartet", needName: "Bitte einen Namen eingeben", needBasket: "Mindestens ein Korb muss belegt sein",
+    saveAs: "Speichern", saveCur: "Aktuelle Einstellung speichern", askSave: "Als Gericht speichern?",
+    askSaveText: "Gestartet. Möchtest du diese Einstellungen als Gericht speichern, damit du sie nächstes Mal mit einem Tipp startest?",
+    yesSave: "Ja, speichern", no: "Nein", dontAsk: "Nicht mehr fragen", wholeNo: "„Ganzer Korb“ lässt sich nicht als Gericht speichern",
   },
   en: {
     modes: { airfry: "AIR FRY", roast: "ROAST", bake: "BAKE", grill: "GRILL", reheat: "REHEAT", dry: "DRY" },
@@ -63,6 +67,9 @@ const T = {
     waits: "starts after {m} min", shake: "Shake", shakeHint: "Push at half time to shake/turn",
     syncHint: "Both baskets finish together", program: "Program", temp: "Temperature", time: "Time",
     started: "Started", needName: "Please enter a name", needBasket: "At least one basket must be used",
+    saveAs: "Save", saveCur: "Save current settings", askSave: "Save as a dish?",
+    askSaveText: "Started. Do you want to save these settings as a dish, so next time it is one tap?",
+    yesSave: "Yes, save", no: "No", dontAsk: "Don't ask again", wholeNo: "\u201cWhole basket\u201d cannot be saved as a dish",
   },
 };
 
@@ -73,17 +80,17 @@ const T = {
  */
 const SKINS = {
   twinfry: { name: "Dual Blaze TwinFry (CAF-TF101S / TF102S)", panel: [27.5, 16, 46, 18.5], exact: true,
-             chips: [[21.5, 50.5], [78.5, 50.5]], one: [50, 50.5], chipW: 27, plan: [43, 58.5], dish: [57, 58.5] },
+             chips: [[21.5, 50.5], [78.5, 50.5]], one: [50, 50.5], chipW: 27, plan: [36, 58.5], dish: [50, 58.5], save: [64, 58.5] },
   turbotower: { name: "Turbo Tower Pro Smart (CAF-DC111S / DC113S / DC123S)", panel: [32.4, 6.2, 35.3, 20.5],
-             chips: [[15, 45], [85, 45]], one: [15, 45], chipW: 26, plan: [85, 66], dish: [85, 74] },
+             chips: [[15, 45], [85, 45]], one: [15, 45], chipW: 26, plan: [85, 66], dish: [85, 74], save: [85, 82] },
   dualblaze: { name: "Dual Blaze 6.8 Qt (CAF-P583S)", panel: [29.8, 9.6, 40.4, 23],
-             chips: [[15, 45], [85, 45]], one: [14.5, 45], chipW: 25, plan: [14.5, 66], dish: [14.5, 74] },
+             chips: [[15, 45], [85, 45]], one: [14.5, 45], chipW: 25, plan: [14.5, 66], dish: [14.5, 74], save: [14.5, 82] },
   turboblaze: { name: "TurboBlaze 6 Qt (CAF-DC601S)", panel: [27.8, 15, 44.4, 22],
-             chips: [[11.5, 45], [88.5, 45]], one: [11.5, 45], chipW: 20.5, plan: [11.5, 66], dish: [11.5, 74] },
+             chips: [[11.5, 45], [88.5, 45]], one: [11.5, 45], chipW: 20.5, plan: [11.5, 66], dish: [11.5, 74], save: [11.5, 82] },
   cs158: { name: "Smart / Pro 5.8 Qt (CS158 / CS137)", panel: [31.6, 18, 36.8, 18.5],
-           chips: [[14, 45], [86, 45]], one: [14, 45], chipW: 24.5, plan: [14, 66], dish: [14, 74] },
+           chips: [[14, 45], [86, 45]], one: [14, 45], chipW: 24.5, plan: [14, 66], dish: [14, 74], save: [14, 82] },
   cs358: { name: "Pro II 5.8 Qt (CS358)", panel: [29.8, 15, 40.4, 22],
-           chips: [[13.5, 45], [86.5, 45]], one: [13.5, 45], chipW: 24, plan: [13.5, 66], dish: [13.5, 74] },
+           chips: [[13.5, 45], [86.5, 45]], one: [13.5, 45], chipW: 24, plan: [13.5, 66], dish: [13.5, 74], save: [13.5, 82] },
 };
 const SKIN_BY_MODEL = [
   [/^CAF-TF10/i, "twinfry"], [/^CAF-DC1[0-2]/i, "turbotower"], [/^CAF-P58/i, "dualblaze"],
@@ -192,6 +199,7 @@ const CSS = `
   .plan .row button { flex:1; border:none; border-radius:12px; padding:13px; font:700 16px system-ui; cursor:pointer; }
   .plan .go { background:#ff9a3c; color:#1d1d1f; }
   .plan .del { background:rgba(255,80,60,.18); color:#ff8a7a; }
+  .plan .sec { background:rgba(255,255,255,.1); color:#f1f1f3; }
   .dlist { display:flex; flex-direction:column; gap:12px; margin-top:4px; }
   .dish { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.09); border-radius:14px; padding:12px 14px; }
   .dish .dh { display:flex; align-items:center; gap:8px; font-weight:700; font-size:17px; margin-bottom:6px; }
@@ -271,7 +279,8 @@ function panelHTML(withChips, skin, caps, image) {
       <div class="chip${caps.dual ? "" : " hidden"}" data-k="c2" style="${z(c2[0], c2[1])};${cw}" data-act="info:2"></div>
       <div class="hint hidden" data-k="hint"></div>
       <div class="planbtn" data-k="planbtn" style="${z(skin.plan[0], skin.plan[1])}" data-act="plan"></div>
-      <div class="planbtn" data-k="dishbtn" style="${z(skin.dish[0], skin.dish[1])}" data-act="dishes"></div>` : ""}
+      <div class="planbtn" data-k="dishbtn" style="${z(skin.dish[0], skin.dish[1])}" data-act="dishes"></div>
+      <div class="planbtn" data-k="savebtn" style="${z(skin.save[0], skin.save[1])}" data-act="savecur"></div>` : ""}
     </div>`;
 }
 
@@ -432,6 +441,7 @@ class CosoriAirfryerCard extends HTMLElement {
         <div class="chips"><div class="chip" data-k="c1" data-act="info:1"></div><div class="chip${this._caps.dual ? "" : " hidden"}" data-k="c2" data-act="info:2"></div></div>
         <div class="planbtn" data-k="planbtn" data-act="plan"></div>
         <div class="planbtn" data-k="dishbtn" data-act="dishes"></div>
+        <div class="planbtn" data-k="savebtn" data-act="savecur"></div>
         <div class="toast"></div>
       </div></div>`;
     sr.querySelector(".pop").addEventListener("click", (ev) => {
@@ -664,10 +674,54 @@ class CosoriAirfryerCard extends HTMLElement {
     return { as, delay };
   }
 
+  /* The panel's current settings as a (new, unnamed) dish; null for the whole basket. */
+  _currentAsDish() {
+    const a = this._st("start")?.attributes;
+    if (!a) return null;
+    const it = (c) => c ? { food: "", mode: c.mode || "airfry", temperature: Number(c.temperature), duration_min: Number(c.duration), shake: false } : null;
+    if (!this._caps.dual) return { name: "", sync: false, items: [it(a.chamber_1), null] };
+    if (a.chamber === "whole") return null;
+    if (a.link === "sync") return { name: "", sync: true, items: [it(a.chamber_1), it(a.chamber_2)] };
+    if (a.link === "match") return { name: "", sync: false, items: [it(a.chamber_1), it(a.chamber_1)] };
+    return a.chamber === "chamber_2"
+      ? { name: "", sync: false, items: [null, it(a.chamber_2)] }
+      : { name: "", sync: false, items: [it(a.chamber_1), null] };
+  }
+
+  /* True if a saved dish has exactly these baskets (then there is nothing to ask). */
+  _matchesDish(cur) {
+    const same = (x, y) => (!x && !y) || (x && y && x.mode === y.mode && Number(x.temperature) === Number(y.temperature)
+      && Number(x.duration_min) === Number(y.duration_min));
+    const both = cur.items[0] && cur.items[1];
+    return (this._dishData().dishes || []).some((d) => same(d.items[0], cur.items[0]) && same(d.items[1], cur.items[1])
+      && (!both || !!d.sync === !!cur.sync));
+  }
+
+  _askSaveOn() {
+    if (this._config.ask_save === false) return false;
+    try { return localStorage.getItem("cosori_airfryer_ask_save") !== "off"; } catch (e) { return true; }
+  }
+
+  _askSave(cur) {
+    const t = this._t;
+    const desc = cur.items.map((i, k) => i ? `<div class="bk"><span class="n">${this._caps.dual ? `${t.basket} ${k + 1}` : t.basket}</span>
+      ${t.modesLong[i.mode] || i.mode} · ${i.temperature}°C · ${i.duration_min} min</div>` : "").join("");
+    const sr = this._sheet(`<h2>💾 ${t.askSave}</h2><p class="muted" style="font-size:14px;color:#c9c9ce">${t.askSaveText}</p>
+      <div class="dish" style="margin-top:10px">${desc}${cur.sync && cur.items[0] && cur.items[1] ? '<div class="bk"><span class="badge">SYNC</span></div>' : ""}</div>
+      <div class="form"><label class="chk"><input type="checkbox" class="never"> ${t.dontAsk}</label></div>
+      <div class="row"><button class="sec nope">${t.no}</button><button class="go yes">${t.yesSave}</button></div>`, 460);
+    const remember = () => {
+      if (!sr.querySelector(".never").checked) return;
+      try { localStorage.setItem("cosori_airfryer_ask_save", "off"); } catch (e) { /* private mode */ }
+    };
+    sr.querySelector(".nope").addEventListener("click", () => { remember(); this._closePopup(); });
+    sr.querySelector(".yes").addEventListener("click", () => { remember(); this._editDish(cur); });
+  }
+
   _openDishes() {
     const t = this._t;
     const sr = this._sheet(`<h2>🍽 ${t.dishes}</h2><div class="dlist"></div>
-      <div class="row"><button class="go new">＋ ${t.dishNew}</button></div>`);
+      <div class="row"><button class="sec cur">💾 ${t.saveCur}</button><button class="go new">＋ ${t.dishNew}</button></div>`);
     this._dishSwap = this._dishSwap || {};
     const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     const render = () => {
@@ -704,6 +758,11 @@ class CosoriAirfryerCard extends HTMLElement {
     this._dishKey = JSON.stringify(this._st("dishes")?.attributes?.dishes || []);
     render();
     sr.querySelector(".new").addEventListener("click", () => this._editDish(null));
+    sr.querySelector(".cur").addEventListener("click", () => {
+      const cur = this._currentAsDish();
+      if (!cur) return this._sheetToast(sr, t.wholeNo);
+      this._editDish(cur);
+    });
     sr.querySelector(".dlist").addEventListener("click", async (ev) => {
       const btn = ev.composedPath().find((n) => n.dataset?.a);
       if (!btn) return;
@@ -757,7 +816,7 @@ class CosoriAirfryerCard extends HTMLElement {
           <label class="chk"><input type="checkbox" class="shake" ${v.shake ? "checked" : ""}> ${t.shake} <span class="muted" style="margin:0">– ${t.shakeHint}</span></label>
         </div></div>`;
     };
-    const sr = this._sheet(`<h2>${dish ? `✎ ${esc(dish.name)}` : `＋ ${t.dishNew}`}</h2>
+    const sr = this._sheet(`<h2>${dish?.id ? `✎ ${esc(dish.name)}` : `＋ ${t.dishNew}`}</h2>
       <div class="form"><label>${t.dishName}</label><input type="text" class="name" maxlength="60" value="${esc(dish?.name || "")}">
       ${dual ? `<label class="chk"><input type="checkbox" class="sync" ${dish ? (dish.sync ? "checked" : "") : "checked"}> SYNC – ${t.syncHint}</label>` : ""}
       ${block(1)}${dual ? block(2) : ""}</div>
@@ -776,7 +835,7 @@ class CosoriAirfryerCard extends HTMLElement {
       };
       const data = { name, sync: dual ? sr.querySelector(".sync").checked : false, basket_1: read(1), basket_2: dual ? read(2) : null };
       if (!data.basket_1 && !data.basket_2) return this._sheetToast(sr, t.needBasket);
-      if (dish) data.dish_id = dish.id;
+      if (dish?.id) data.dish_id = dish.id;
       try { await this._svc("save_dish", data, sr); } catch (err) { return; }
       this._openDishes();
     });
@@ -836,6 +895,11 @@ class CosoriAirfryerCard extends HTMLElement {
     if (kind === "disp") return;
     if (kind === "plan") return this._openPlan();
     if (kind === "dishes") return this._openDishes();
+    if (kind === "savecur") {
+      const cur = this._currentAsDish();
+      if (!cur) return this._toast(t.wholeNo);
+      return this._editDish(cur);
+    }
     if (kind === "zone") return this._call("select", "select_option", "chamber", { option: arg });
     if (kind === "link") {
       if (!this._e[arg]) return;
@@ -861,7 +925,11 @@ class CosoriAirfryerCard extends HTMLElement {
         const endKey = all ? "end_both" : `end_chamber_${target}`;
         return this._arm("play", t.confirmEnd, () => this._call("button", "press", endKey));
       }
-      return this._arm("play", t.confirmStart, () => this._call("button", "press", "start"));
+      return this._arm("play", t.confirmStart, () => {
+        const cur = this._currentAsDish(); // what is being started, before anything changes
+        this._call("button", "press", "start");
+        if (cur && this._askSaveOn() && !this._matchesDish(cur)) setTimeout(() => this._askSave(cur), 600);
+      });
     }
     if (kind === "power") {
       if (!busy) return this._moreInfo("online");
@@ -955,6 +1023,11 @@ class CosoriAirfryerCard extends HTMLElement {
       pb.textContent = planOn ? `⏰ ${t.planStarts} ${this._when(this._st("plan")?.attributes.start_time)}` : `⏰ ${t.plan}`;
       pb.classList.toggle("hidden", !this._e.plan);
     }
+    const sb = q("savebtn");
+    if (sb) {
+      sb.textContent = `💾 ${t.saveAs}`;
+      sb.classList.toggle("hidden", !this._e.dishes);
+    }
     const db = q("dishbtn");
     if (db) {
       const n = Number(this._val("dishes")) || 0;
@@ -1043,6 +1116,7 @@ class CosoriAirfryerCardEditor extends HTMLElement {
         device_id: de ? "Fritteuse" : "Air fryer",
         model: de ? "Modell (Bild)" : "Model (drawing)",
         image: de ? "Eigenes Bild (URL, optional)" : "Own picture (URL, optional)",
+        ask_save: de ? "Nach dem Start fragen, ob als Gericht speichern" : "After a start, ask to save it as a dish",
       })[s.name];
       this._form.computeHelper = (s) => s.name === "model"
         ? (de ? "Automatisch: wird aus dem VeSync-Modell erkannt." : "Automatic: detected from the VeSync model.")
@@ -1050,6 +1124,7 @@ class CosoriAirfryerCardEditor extends HTMLElement {
       this._form.addEventListener("value-changed", (ev) => {
         const cfg = { ...this._config, ...ev.detail.value };
         for (const k of ["device_id", "model", "image"]) if (!cfg[k] || cfg[k] === "auto") delete cfg[k];
+        if (cfg.ask_save !== false) delete cfg.ask_save;
         this._config = cfg;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: cfg }, bubbles: true, composed: true }));
       });
@@ -1062,8 +1137,9 @@ class CosoriAirfryerCardEditor extends HTMLElement {
       { name: "device_id", selector: { device: { integration: "cosori_airfryer" } } },
       { name: "model", selector: { select: { mode: "dropdown", options } } },
       { name: "image", selector: { text: {} } },
+      { name: "ask_save", selector: { boolean: {} } },
     ];
-    this._form.data = { model: "auto", ...this._config };
+    this._form.data = { model: "auto", ask_save: true, ...this._config };
   }
 }
 
