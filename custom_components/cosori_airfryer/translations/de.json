@@ -579,6 +579,28 @@
           "description": "Nur für diesen Start: die Zutat aus Korb 1 kommt in Korb 2 und umgekehrt."
         }
       }
+    },
+    "apply_dish": {
+      "name": "Gericht übernehmen (ohne Start)",
+      "description": "Übernimmt ein gespeichertes Gericht (oder einen Korb daraus) in die Start-Einstellungen, ohne zu starten – für die Start-Taste, einen geplanten Start (Wecker) oder eine Automation. Ein aktiver Plan übernimmt die neuen Werte. Tauschen wirkt nur auf diese Übernahme.",
+      "fields": {
+        "device_id": {
+          "name": "Fritteuse",
+          "description": "Die Fritteuse."
+        },
+        "dish_id": {
+          "name": "Gericht-ID",
+          "description": "Leer: das in der Gericht-Auswahl gewählte Gericht."
+        },
+        "part": {
+          "name": "Was übernehmen",
+          "description": "Ganzes Gericht oder nur Korb 1 / Korb 2."
+        },
+        "swap": {
+          "name": "Körbe tauschen",
+          "description": "Nur für diese Übernahme: die Zutat aus Korb 1 kommt in Korb 2 und umgekehrt."
+        }
+      }
     }
   },
   "exceptions": {

@@ -17,7 +17,12 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
-from .actions import async_end_cooking, async_start_cooking, async_start_dish
+from .actions import (
+    apply_dish,
+    async_end_cooking,
+    async_start_cooking,
+    async_start_dish,
+)
 from .const import (
     ATTR_CHAMBER,
     ATTR_DURATION,
@@ -239,7 +244,17 @@ def async_setup_services(hass: HomeAssistant) -> None:
         supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(DOMAIN, "delete_dish", _delete_dish, DELETE_DISH_SCHEMA)
+    async def _apply_dish(call: ServiceCall) -> None:
+        coordinator, fryer = _resolve(hass, call.data[ATTR_DEVICE_ID])
+        dish_id = call.data.get("dish_id") or coordinator.settings[fryer.cid].dish_id
+        if dish_id not in coordinator.dishes.dishes and not call.data.get("dish_id"):
+            dish_id = next(iter(coordinator.dishes.dishes), None)
+        apply_dish(
+            coordinator, fryer, _dish(coordinator, dish_id), call.data["part"], call.data["swap"]
+        )
+
     hass.services.async_register(DOMAIN, "start_dish", _start_dish, START_DISH_SCHEMA)
+    hass.services.async_register(DOMAIN, "apply_dish", _apply_dish, START_DISH_SCHEMA)
     hass.services.async_register(DOMAIN, "schedule_start", _schedule, SCHEDULE_SCHEMA)
     hass.services.async_register(DOMAIN, "cancel_schedule", _cancel, CANCEL_SCHEMA)
     hass.services.async_register(DOMAIN, SERVICE_START_COOKING, _start, START_SCHEMA)

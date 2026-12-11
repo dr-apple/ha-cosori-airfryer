@@ -272,3 +272,84 @@ async def test_dish_item_shake_reminds_for_that_cook(hass: HomeAssistant) -> Non
 def test_chamber_helper_used() -> None:
     """Guard: the shared test helper still reports the own cook time."""
     assert chamber(1, "cooking", 600)["currentRemainingTime"] == 600
+
+
+async def test_apply_dish_loads_settings_without_starting(hass: HomeAssistant) -> None:
+    """Load a dish into the start settings (for the start button or a plan)."""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={"username": "a@b.c", "password": "x", "country_code": "DE"},
+        unique_id="a@b.c",
+    )
+    fryer, patches = await _setup(hass, entry, _status(("standby", 0), ("standby", 0)))
+    try:
+        dev = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)[0].id
+        sync = (await hass.services.async_call(
+            DOMAIN, "save_dish",
+            {"device_id": dev, "name": "Sync", "sync": True,
+             "basket_1": {"food": "Pommes", "mode": "airfry", "temperature": 200, "duration": 16},
+             "basket_2": {"food": "Hähnchen", "mode": "roast", "temperature": 190, "duration": 40}},
+            blocking=True, return_response=True))["dish_id"]
+        apart = (await hass.services.async_call(
+            DOMAIN, "save_dish",
+            {"device_id": dev, "name": "Ohne Sync", "sync": False,
+             "basket_1": {"food": "A", "temperature": 180, "duration": 10},
+             "basket_2": {"food": "B", "temperature": 160, "duration": 20}},
+            blocking=True, return_response=True))["dish_id"]
+
+        fryer.api.reset_mock()
+        fryer.api.return_value = response({})
+        await hass.services.async_call(DOMAIN, "apply_dish", {"device_id": dev, "dish_id": sync}, blocking=True)
+        assert _starts(fryer.api) == []  # nothing started
+        attrs = hass.states.get("button.airfryer_garen_starten").attributes
+        assert attrs["link"] == "sync"
+        assert attrs["chamber_1"] == {"mode": "airfry", "temperature": 200, "duration": 16}
+        assert attrs["chamber_2"] == {"mode": "roast", "temperature": 190, "duration": 40}
+        assert hass.states.get("switch.airfryer_sync_gleichzeitig_fertig").state == "on"
+
+        # Swap while loading: chicken settings into basket 1; the dish stays.
+        await hass.services.async_call(
+            DOMAIN, "apply_dish", {"device_id": dev, "dish_id": sync, "swap": True}, blocking=True
+        )
+        attrs = hass.states.get("button.airfryer_garen_starten").attributes
+        assert attrs["chamber_1"]["temperature"] == 190 and attrs["chamber_2"]["temperature"] == 200
+        assert entry.runtime_data.dishes.get(sync).items[0].food == "Pommes"
+
+        # Without Sync: both baskets load and the start button starts both at once.
+        await hass.services.async_call(DOMAIN, "apply_dish", {"device_id": dev, "dish_id": apart}, blocking=True)
+        assert hass.states.get("button.airfryer_garen_starten").attributes["link"] == "both"
+        fryer.api.reset_mock()
+        await hass.services.async_call(
+            "button", "press", {"entity_id": "button.airfryer_garen_starten"}, blocking=True
+        )
+        starts = _starts(fryer.api)
+        assert [s["workChamber"] for s in starts] == [1, 2]
+        assert [s["cookConfigs"][0]["cookTemp"] for s in starts] == [180, 160]
+
+        # One basket only.
+        await hass.services.async_call(
+            DOMAIN, "apply_dish", {"device_id": dev, "dish_id": sync, "part": "chamber_2"}, blocking=True
+        )
+        attrs = hass.states.get("button.airfryer_garen_starten").attributes
+        assert attrs["chamber"] == "chamber_2" and attrs["link"] == "off"
+        assert attrs["chamber_2"]["temperature"] == 190
+
+        # An armed plan (e.g. for the alarm clock) takes the newly loaded dish.
+        finish = (dt_util.now() + timedelta(hours=8)).replace(second=0, microsecond=0)
+        await hass.services.async_call(
+            DOMAIN, "schedule_start", {"device_id": dev, "time": finish.isoformat(), "type": "finish"}, blocking=True
+        )
+        await hass.services.async_call(DOMAIN, "apply_dish", {"device_id": dev, "dish_id": sync}, blocking=True)
+        plan = hass.states.get("switch.airfryer_zeitplan_aktiv")
+        assert plan.state == "on"
+        assert plan.attributes["link"] == "sync" and plan.attributes["chamber_2"]["duration"] == 40
+        start = dt_util.parse_datetime(plan.attributes["start_time"])
+        assert start == finish - timedelta(minutes=40)
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    finally:
+        for p in patches:
+            p.stop()

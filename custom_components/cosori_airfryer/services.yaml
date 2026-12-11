@@ -174,3 +174,27 @@ start_dish:
       default: false
       selector:
         boolean:
+
+apply_dish:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: cosori_airfryer
+    dish_id:
+      selector:
+        text:
+    part:
+      default: all
+      selector:
+        select:
+          translation_key: dish_part
+          options:
+            - all
+            - chamber_1
+            - chamber_2
+    swap:
+      default: false
+      selector:
+        boolean:

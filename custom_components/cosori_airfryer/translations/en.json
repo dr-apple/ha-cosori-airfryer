@@ -579,6 +579,28 @@
           "description": "For this start only: basket 1's food goes into basket 2 and vice versa."
         }
       }
+    },
+    "apply_dish": {
+      "name": "Load dish without starting",
+      "description": "Loads a saved dish (or one basket of it) into the start settings without starting – for the start button, a planned start (alarm clock) or an automation. An armed plan takes the new settings. Swap only affects this loading.",
+      "fields": {
+        "device_id": {
+          "name": "Air fryer",
+          "description": "The fryer."
+        },
+        "dish_id": {
+          "name": "Dish ID",
+          "description": "Empty: the dish chosen in the dish select."
+        },
+        "part": {
+          "name": "What to load",
+          "description": "Whole dish or only basket 1 / basket 2."
+        },
+        "swap": {
+          "name": "Swap baskets",
+          "description": "For this loading only: basket 1's food goes into basket 2 and vice versa."
+        }
+      }
     }
   },
   "exceptions": {

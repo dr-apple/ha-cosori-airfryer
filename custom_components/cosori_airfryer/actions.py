@@ -16,7 +16,15 @@ from pyvesync.const import (
 from pyvesync.utils.errors import VeSyncError
 
 from .const import CHAMBER_OPTIONS, DOMAIN, REFRESH_DELAY
-from .coordinator import CosoriCoordinator, StartSettings, chamber_states, is_cooking
+from homeassistant.core import callback
+
+from .coordinator import (
+    ChamberSettings,
+    CosoriCoordinator,
+    StartSettings,
+    chamber_states,
+    is_cooking,
+)
 from .dishes import Dish, assignment, items_for_part
 
 _LOGGER = logging.getLogger(__name__)
@@ -203,6 +211,12 @@ async def async_start_from_settings(
     """Start with the stored (or given, e.g. frozen planned) settings."""
     s = settings or coordinator.settings[fryer.cid]
     one, two = s.per[1], s.per[2]
+    if s.link == "both" and fryer.is_dual_chamber:
+        for n, per in ((1, one), (2, two)):
+            await async_start_cooking(
+                coordinator, fryer, f"chamber_{n}", per.mode, per.temperature, per.duration_min
+            )
+        return
     chamber = s.chamber if fryer.is_dual_chamber else "chamber_1"
     if chamber == "chamber_2" and s.link == "off":
         one = two
@@ -282,6 +296,56 @@ async def async_start_dish(
         settings.dish_swap = False
         settings.notify()
     return {n: item.food for n, item in start.items()}
+
+
+@callback
+def apply_dish(
+    coordinator: CosoriCoordinator,
+    fryer: VeSyncFryer,
+    dish: Dish,
+    part: str = "all",
+    swap: bool = False,
+) -> None:
+    """Load a dish (or one basket of it) into the start settings, without starting.
+
+    The start button, a planned start (e.g. for an alarm clock) or an
+    automation then use it. ``swap`` only changes this loading, not the dish.
+    An armed plan is re-armed so it freezes the new settings.
+    """
+    if not fryer.is_dual_chamber:
+        swap = False
+        assign = {1: dish.items[0] or dish.items[1], 2: None}
+        if part == "chamber_2":
+            part = "chamber_1"
+    else:
+        assign = assignment(dish, swap)
+    chosen = items_for_part(assign, part)
+    if not chosen:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="dish_basket_empty",
+            translation_placeholders={"name": dish.name},
+        )
+    for item in chosen.values():
+        _check_mode(fryer, item.mode)
+    s = coordinator.settings[fryer.cid]
+    for n, item in chosen.items():
+        s.per[n] = ChamberSettings(item.mode, item.temperature, item.duration_min)
+    if len(chosen) == 2:
+        s.chamber = "chamber_1"
+        s.link = "sync" if dish.sync else "both"
+    else:
+        s.chamber = f"chamber_{next(iter(chosen))}"
+        s.link = "off"
+    s.dish_id = dish.id
+    s.dish_swap = False
+    for n, item in chosen.items():
+        if item.shake:
+            coordinator.shake.arm_once(fryer.cid, n, item.food)
+    if s.plan_armed:
+        coordinator.async_arm_plan(fryer.cid)  # re-freeze with the new settings
+        return
+    s.notify()
 
 
 async def async_end_cooking(

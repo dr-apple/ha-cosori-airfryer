@@ -123,7 +123,7 @@ class ChamberSelect(_SettingSelect):
     async def async_select_option(self, option: str) -> None:
         """Select a basket (the whole basket has no Sync/Match)."""
         self.settings.chamber = option
-        if option == "whole":
+        if option == "whole" or self.settings.link == "both":
             self.settings.link = "off"
         self.settings.notify()
 

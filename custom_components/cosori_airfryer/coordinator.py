@@ -73,7 +73,9 @@ class StartSettings:
     ``chamber`` is the basket being edited/started (chamber_1, chamber_2,
     whole). ``link`` couples both baskets like the fryer's buttons:
     ``sync`` = own settings per basket, both finish together;
-    ``match`` = basket 2 copies basket 1.
+    ``match`` = basket 2 copies basket 1;
+    ``both`` = own settings per basket, both start at once (from a dish
+    without Sync; not a button on the fryer).
     """
 
     chamber: str = "chamber_1"
@@ -148,7 +150,7 @@ class StartSettings:
         """Restore from storage."""
         if data.get("chamber") in ("chamber_1", "chamber_2", "whole"):
             self.chamber = data["chamber"]
-        if data.get("link") in ("off", "sync", "match"):
+        if data.get("link") in ("off", "sync", "match", "both"):
             self.link = data["link"]
         for k, v in (data.get("per") or {}).items():
             if int(k) in self.per and isinstance(v, dict):
@@ -296,7 +298,7 @@ class CosoriCoordinator(DataUpdateCoordinator[None]):
         from .actions import default_duration_min  # noqa: PLC0415
 
         fryer = self.fryers[cid]
-        baskets = [1, 2] if snap.link in ("sync", "match") else [snap.key]
+        baskets = [1, 2] if snap.link in ("sync", "match", "both") else [snap.key]
         if snap.link == "match":
             baskets = [1]
         if snap.chamber == "whole":

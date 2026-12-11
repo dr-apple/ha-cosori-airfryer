@@ -168,6 +168,9 @@
     },
     "start_dish": {
       "service": "mdi:food"
+    },
+    "apply_dish": {
+      "service": "mdi:tray-arrow-down"
     }
   }
 }

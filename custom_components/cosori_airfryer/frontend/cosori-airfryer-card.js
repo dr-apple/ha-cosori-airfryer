@@ -42,6 +42,7 @@ const T = {
     waits: "startet nach {m} min", shake: "Schütteln", shakeHint: "Push bei Halbzeit zum Schütteln/Wenden",
     syncHint: "Beide Körbe werden gleichzeitig fertig", program: "Programm", temp: "Temperatur", time: "Zeit",
     started: "Gestartet", needName: "Bitte einen Namen eingeben", needBasket: "Mindestens ein Korb muss belegt sein",
+    dishApply: "Übernehmen", applied: "Übernommen – starten mit ▶, Zeitplan oder Wecker", both: "BEIDE",
     saveAs: "Speichern", saveCur: "Aktuelle Einstellung speichern", askSave: "Als Gericht speichern?",
     askSaveText: "Gestartet. Möchtest du diese Einstellungen als Gericht speichern, damit du sie nächstes Mal mit einem Tipp startest?",
     yesSave: "Ja, speichern", no: "Nein", dontAsk: "Nicht mehr fragen", wholeNo: "„Ganzer Korb“ lässt sich nicht als Gericht speichern",
@@ -69,6 +70,7 @@ const T = {
     waits: "starts after {m} min", shake: "Shake", shakeHint: "Push at half time to shake/turn",
     syncHint: "Both baskets finish together", program: "Program", temp: "Temperature", time: "Time",
     started: "Started", needName: "Please enter a name", needBasket: "At least one basket must be used",
+    dishApply: "Load", applied: "Loaded – start with ▶, the schedule or an alarm", both: "BOTH",
     saveAs: "Save", saveCur: "Save current settings", askSave: "Save as a dish?",
     askSaveText: "Started. Do you want to save these settings as a dish, so next time it is one tap?",
     yesSave: "Yes, save", no: "No", dontAsk: "Don't ask again", wholeNo: "\u201cWhole basket\u201d cannot be saved as a dish",
@@ -575,6 +577,7 @@ class CosoriAirfryerCard extends HTMLElement {
     if (a.chamber === "whole") return line(t.whole2, a.chamber_1);
     if (a.link === "match") return `${line(`${t.basket} 1 + 2`, a.chamber_1)} <span class="muted">(${t.match})</span>`;
     if (a.link === "sync") return `${line(`${t.basket} 1`, a.chamber_1)}<br>${line(`${t.basket} 2`, a.chamber_2)} <span class="muted">(${t.sync})</span>`;
+    if (a.link === "both") return `${line(`${t.basket} 1`, a.chamber_1)}<br>${line(`${t.basket} 2`, a.chamber_2)}`;
     const n = a.chamber === "chamber_2" ? 2 : 1;
     return line(`${t.basket} ${n}`, a[`chamber_${n}`]);
   }
@@ -582,7 +585,7 @@ class CosoriAirfryerCard extends HTMLElement {
   _minutes(a) {
     if (!a) return 0;
     if (a.chamber === "whole" || a.link === "match") return a.chamber_1?.duration || 0;
-    if (a.link === "sync") return Math.max(a.chamber_1?.duration || 0, a.chamber_2?.duration || 0);
+    if (a.link === "sync" || a.link === "both") return Math.max(a.chamber_1?.duration || 0, a.chamber_2?.duration || 0);
     return a[a.chamber === "chamber_2" ? "chamber_2" : "chamber_1"]?.duration || 0;
   }
 
@@ -720,6 +723,7 @@ class CosoriAirfryerCard extends HTMLElement {
     if (!this._caps.dual) return { name: "", sync: false, items: [it(a.chamber_1), null] };
     if (a.chamber === "whole") return null;
     if (a.link === "sync") return { name: "", sync: true, items: [it(a.chamber_1), it(a.chamber_2)] };
+    if (a.link === "both") return { name: "", sync: false, items: [it(a.chamber_1), it(a.chamber_2)] };
     if (a.link === "match") return { name: "", sync: false, items: [it(a.chamber_1), it(a.chamber_1)] };
     return a.chamber === "chamber_2"
       ? { name: "", sync: false, items: [null, it(a.chamber_2)] }
@@ -782,6 +786,7 @@ class CosoriAirfryerCard extends HTMLElement {
           ${line(1)}${dual ? line(2) : ""}
           <div class="acts">
             <button class="go" data-a="start:all">▶ ${t.dishStart}</button>
+            <button data-a="apply">⤵ ${t.dishApply}</button>
             ${dual && both ? `<button data-a="start:chamber_1">▶ ${t.basket} 1</button><button data-a="start:chamber_2">▶ ${t.basket} 2</button>
               <button data-a="swap" class="${swap ? "on" : ""}">⇄ ${t.dishSwap}</button>` : ""}
           </div>
@@ -809,6 +814,13 @@ class CosoriAirfryerCard extends HTMLElement {
       const dish = (this._dishData().dishes || []).find((d) => d.id === id);
       const [act, part] = btn.dataset.a.split(":");
       if (act === "swap") { this._dishSwap[id] = !this._dishSwap[id]; return render(); }
+      if (act === "apply") {
+        await this._svc("apply_dish", { dish_id: id, swap: !!this._dishSwap[id] }, sr);
+        this._dishSwap[id] = false; // swapping is for one loading only
+        this._sheetToast(sr, t.applied);
+        setTimeout(() => this._closePopup(), 1200);
+        return;
+      }
       if (act === "edit") return this._editDish(dish);
       if (act === "dup") return this._svc("duplicate_dish", { dish_id: id }, sr);
       if (act === "del") return card.querySelector(".confirm").classList.remove("hidden");
@@ -1020,7 +1032,8 @@ class CosoriAirfryerCard extends HTMLElement {
       q("temp").innerHTML = `${temp && !isNaN(temp) ? Math.round(temp) : "---"}<small>°C</small>`;
       q("time").textContent = isNaN(dur) ? "--:--" : dur >= 60 ? `${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, "0")}:00` : `${String(dur).padStart(2, "0")}:00`;
       const lk = this._link();
-      tag.textContent = !this._caps.dual ? "" : sel === "whole" ? t.whole : lk === "match" ? `${t.zone1} + ${t.zone2} · ${t.match}`
+      const startLink = this._st("start")?.attributes?.link;
+      tag.textContent = !this._caps.dual ? "" : startLink === "both" ? `${t.zone1} + ${t.zone2}` : sel === "whole" ? t.whole : lk === "match" ? `${t.zone1} + ${t.zone2} · ${t.match}`
         : `${sel === "chamber_2" ? t.zone2 : t.zone1}${lk === "sync" ? " · " + t.sync : ""}`;
     }
 
@@ -1098,7 +1111,7 @@ class CosoriAirfryerCard extends HTMLElement {
       if (!act) {
         const cfg = this._cfg(n);
         const lk = this._link();
-        const willRun = sel === "whole" ? n === 1 : lk !== "off" || sel === `chamber_${n}`;
+        const willRun = sel === "whole" ? n === 1 : lk !== "off" || this._st("start")?.attributes?.link === "both" || sel === `chamber_${n}`;
         const set = cfg && willRun
           ? `<div class="sub">${t.modesLong[cfg.mode] || ""} · ${cfg.temperature}°C · ${cfg.duration} min</div>` : "";
         c.innerHTML = `<div class="h"><span>${sel === "whole" && n === 1 ? t.whole : title}</span><span class="s">${t.status[st] || st}</span></div>${set}`;
