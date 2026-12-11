@@ -31,8 +31,10 @@ from pyvesync.utils.errors import (
 )
 
 from .const import DOMAIN, SCAN_INTERVAL_ACTIVE, SCAN_INTERVAL_IDLE
+from .dishes import DishStore
 from .live_activity import LiveActivityManager
 from .notifications import FinishNotifier
+from .shake import ShakeReminder
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -85,6 +87,12 @@ class StartSettings:
     plan_type: str = "start"
     plan_armed: bool = False
     plan_snapshot: dict[str, Any] | None = None
+    # Saved dishes: the dish chosen for the dish buttons, and whether its
+    # baskets are swapped for the next start only (reset after a start).
+    dish_id: str | None = None
+    dish_swap: bool = False
+    # Shake reminder per basket (independent of dishes).
+    shake: dict[int, bool] = field(default_factory=lambda: {1: False, 2: False})
     listeners: list = field(default_factory=list)
     on_change: Callable[[], None] | None = None
 
@@ -125,6 +133,8 @@ class StartSettings:
                 "armed": self.plan_armed,
                 "snapshot": self.plan_snapshot,
             },
+            "dish_id": self.dish_id,
+            "shake": {str(k): v for k, v in self.shake.items()},
         }
 
     @classmethod
@@ -152,6 +162,11 @@ class StartSettings:
             self.plan_type = plan["type"]
         self.plan_armed = bool(plan.get("armed")) and self.plan_at is not None
         self.plan_snapshot = plan.get("snapshot") if self.plan_armed else None
+        if isinstance(data.get("dish_id"), str):
+            self.dish_id = data["dish_id"]
+        for k, v in (data.get("shake") or {}).items():
+            if int(k) in self.shake:
+                self.shake[int(k)] = bool(v)
 
 
 def chamber_states(fryer: VeSyncFryer) -> list[tuple[AirFryerChamber, FryerState]]:
@@ -229,6 +244,8 @@ class CosoriCoordinator(DataUpdateCoordinator[None]):
         self.manager = manager
         self.notifier = FinishNotifier(hass, entry)
         self.live = LiveActivityManager(hass, entry)
+        self.shake = ShakeReminder(hass, entry, self)
+        self.dishes = DishStore(hass, entry.entry_id)
         self.fryers: dict[str, VeSyncFryer] = {
             fryer.cid: fryer for fryer in manager.devices.air_fryers
         }
@@ -256,6 +273,7 @@ class CosoriCoordinator(DataUpdateCoordinator[None]):
     async def async_load_settings(self) -> None:
         """Load stored start settings."""
         data = await self._store.async_load() or {}
+        await self.dishes.async_load()
         for cid, settings in self.settings.items():
             if isinstance(data.get(cid), dict):
                 settings.load(data[cid])
@@ -408,3 +426,4 @@ class CosoriCoordinator(DataUpdateCoordinator[None]):
         self.update_interval = SCAN_INTERVAL_ACTIVE if busy else SCAN_INTERVAL_IDLE
         await self.notifier.async_process(self.fryers)
         await self.live.async_process(self.fryers)
+        await self.shake.async_process(self.fryers)

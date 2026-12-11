@@ -51,6 +51,9 @@
       },
       "planned_start": {
         "default": "mdi:calendar-clock"
+      },
+      "dishes": {
+        "default": "mdi:book-open-variant"
       }
     },
     "binary_sensor": {
@@ -79,6 +82,15 @@
       },
       "end_both": {
         "default": "mdi:stop-circle"
+      },
+      "start_dish": {
+        "default": "mdi:food"
+      },
+      "start_dish_chamber_1": {
+        "default": "mdi:numeric-1-box"
+      },
+      "start_dish_chamber_2": {
+        "default": "mdi:numeric-2-box"
       }
     },
     "select": {
@@ -90,6 +102,9 @@
       },
       "plan_type": {
         "default": "mdi:clock-start"
+      },
+      "dish": {
+        "default": "mdi:silverware-fork-knife"
       }
     },
     "number": {
@@ -109,6 +124,18 @@
       },
       "plan": {
         "default": "mdi:calendar-clock"
+      },
+      "dish_swap": {
+        "default": "mdi:swap-horizontal"
+      },
+      "shake": {
+        "default": "mdi:vibrate"
+      },
+      "shake_chamber_1": {
+        "default": "mdi:vibrate"
+      },
+      "shake_chamber_2": {
+        "default": "mdi:vibrate"
       }
     },
     "datetime": {
@@ -129,6 +156,18 @@
     },
     "cancel_schedule": {
       "service": "mdi:calendar-remove"
+    },
+    "save_dish": {
+      "service": "mdi:content-save"
+    },
+    "duplicate_dish": {
+      "service": "mdi:content-copy"
+    },
+    "delete_dish": {
+      "service": "mdi:delete"
+    },
+    "start_dish": {
+      "service": "mdi:food"
     }
   }
 }

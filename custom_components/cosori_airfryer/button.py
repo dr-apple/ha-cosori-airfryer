@@ -8,13 +8,16 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from pyvesync.base_devices.fryer_base import VeSyncFryer
 from pyvesync.const import AirFryerChamber
 
+from homeassistant.exceptions import ServiceValidationError
+
 from .actions import (
     async_end_cooking,
+    async_start_dish,
     async_start_from_settings,
     default_duration_min,
     default_temperature,
 )
-from .const import CHAMBER_TO_OPTION
+from .const import CHAMBER_TO_OPTION, DOMAIN
 from .coordinator import CosoriConfigEntry, CosoriCoordinator, chamber_states
 from .entity import CosoriEntity
 
@@ -37,7 +40,38 @@ async def async_setup_entry(
             entities.append(EndButton(coordinator, fryer, AirFryerChamber.BOTH))
         else:
             entities.append(EndButton(coordinator, fryer, AirFryerChamber.CHAMBER_1))
+        entities.append(DishButton(coordinator, fryer, "all"))
+        if fryer.is_dual_chamber:
+            entities.append(DishButton(coordinator, fryer, "chamber_1"))
+            entities.append(DishButton(coordinator, fryer, "chamber_2"))
     async_add_entities(entities)
+
+
+class DishButton(CosoriEntity, ButtonEntity):
+    """Start the chosen dish, or one basket of it."""
+
+    def __init__(
+        self, coordinator: CosoriCoordinator, fryer: VeSyncFryer, part: str
+    ) -> None:
+        """Initialize."""
+        key = "start_dish" if part == "all" else f"start_dish_{part}"
+        super().__init__(coordinator, fryer, key)
+        self._part = part
+        self._attr_translation_key = key
+
+    async def async_press(self) -> None:
+        """Start (the swap switch applies to this start only)."""
+        dishes = self.coordinator.dishes.dishes
+        dish = dishes.get(self.settings.dish_id or "") or next(
+            iter(dishes.values()), None
+        )
+        if dish is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="no_dishes"
+            )
+        await async_start_dish(
+            self.coordinator, self.fryer, dish, self._part, self.settings.dish_swap
+        )
 
 
 class StartButton(CosoriEntity, ButtonEntity):

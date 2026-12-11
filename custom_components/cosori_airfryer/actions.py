@@ -17,6 +17,7 @@ from pyvesync.utils.errors import VeSyncError
 
 from .const import CHAMBER_OPTIONS, DOMAIN, REFRESH_DELAY
 from .coordinator import CosoriCoordinator, StartSettings, chamber_states, is_cooking
+from .dishes import Dish, assignment, items_for_part
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -217,6 +218,70 @@ async def async_start_from_settings(
         temperature_2=two.temperature,
         duration_2=two.duration_min,
     )
+
+
+async def async_start_dish(
+    coordinator: CosoriCoordinator,
+    fryer: VeSyncFryer,
+    dish: Dish,
+    part: str = "all",
+    swap: bool = False,
+) -> dict[int, str]:
+    """Start a saved dish, or one basket of it.
+
+    ``swap`` exchanges the baskets for this start only (the dish stays as
+    saved). With ``sync`` and two filled baskets the fryer's own Sync holds
+    the shorter basket for *longest - own* minutes. Without Sync both start
+    right away. Returns basket -> food of what was started.
+    """
+    if not fryer.is_dual_chamber:
+        # One basket: use the first filled item, never swap.
+        swap = False
+        item = dish.items[0] or dish.items[1]
+        assign = {1: item, 2: None}
+        if part == "chamber_2":
+            part = "chamber_1"
+    else:
+        assign = assignment(dish, swap)
+    start = items_for_part(assign, part)
+    if not start:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="dish_basket_empty",
+            translation_placeholders={"name": dish.name},
+        )
+    for item in start.values():
+        _check_mode(fryer, item.mode)
+    if len(start) == 2:
+        one, two = start[1], start[2]
+        if dish.sync:
+            await async_start_cooking(
+                coordinator, fryer, "chamber_1",
+                one.mode, one.temperature, one.duration_min,
+                link="sync",
+                mode_2=two.mode, temperature_2=two.temperature, duration_2=two.duration_min,
+            )
+        else:
+            for n, item in ((1, one), (2, two)):
+                await async_start_cooking(
+                    coordinator, fryer, f"chamber_{n}",
+                    item.mode, item.temperature, item.duration_min,
+                )
+    else:
+        n, item = next(iter(start.items()))
+        await async_start_cooking(
+            coordinator, fryer, f"chamber_{n}",
+            item.mode, item.temperature, item.duration_min,
+        )
+    for n, item in start.items():
+        if item.shake:
+            coordinator.shake.arm_once(fryer.cid, n, item.food)
+    # Swapping is for one start only.
+    settings = coordinator.settings[fryer.cid]
+    if settings.dish_swap:
+        settings.dish_swap = False
+        settings.notify()
+    return {n: item.food for n, item in start.items()}
 
 
 async def async_end_cooking(

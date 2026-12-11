@@ -27,7 +27,7 @@ Both videos are in German – YouTube can auto-translate the subtitles.
 
 ## Contents
 
-- [Video](#video) · [Setup](#setup) · [Entities](#entities-twinfry) · [Schedule](#schedule-start-later) · [Push & Live Activity](#push-notifications-per-basket) · [Dashboard card](#dashboard-card) · [Services & examples](#services) · [Troubleshooting](#troubleshooting)
+- [Video](#video) · [Setup](#setup) · [Entities](#entities-twinfry) · [Schedule](#schedule-start-later) · [Push & Live Activity](#push-notifications-per-basket) · [Dashboard card](#dashboard-card) · [Dishes](#saved-dishes-both-baskets) · [Shake reminder](#shake-reminder) · [Services & examples](#services) · [Troubleshooting](#troubleshooting)
 
 ## Setup
 
@@ -160,6 +160,44 @@ All options can also be set in the card editor (device, model, own picture).
 | Ready (settings per basket) | Schedule a start | Phone |
 |---|---|---|
 | <img src="docs/images/karte.png" alt="Card at rest" width="340"> | <img src="docs/images/zeitplan.png" alt="Schedule dialog" width="340"> | <img src="docs/images/handy.png" alt="Control view on a phone" width="180"> |
+
+## Saved dishes (both baskets)
+
+Save meals you cook often – both baskets with food, program, temperature and time – and start them with one tap: in the card under **🍽 Dishes**, with the dish buttons or the `start_dish` action.
+
+| Dishes in the card | Edit a dish |
+|---|---|
+| <img src="docs/images/gerichte.png" alt="Saved dishes" width="360"> | <img src="docs/images/gericht-bearbeiten.png" alt="Edit a dish" width="360"> |
+
+- **Sync:** both baskets finish together. Each basket waits *longest time minus its own*: fries 16 min + chicken 40 min → the chicken starts at once, the fries after 24 min. The integration only computes the delay; the fryer's own Sync holds the shorter basket (as when pressing Sync on the device), so the timing also survives a Home Assistant restart. Without Sync both baskets start right away.
+- **One basket from a dish:** ▶ Basket 1 / ▶ Basket 2 start just that basket with its saved settings. A single basket is not a preset type of its own – it is always part of a dish.
+- **⇄ Swap baskets:** the settings belong to the food, not to the basket number. Swapping puts the fries (200 °C, 16 min) into basket 2 and the chicken (190 °C, 40 min) into basket 1 – **for this start only**; the saved dish stays unchanged. For a permanent change use *Edit* or *Duplicate*.
+- **Edit, duplicate, delete:** deleting asks first (in the card) or needs `confirm: true` (action).
+- Dishes are stored by Home Assistant and survive restarts; they are shared by all fryers of the account.
+- Entities: `select.…_gericht` (chosen dish), `button.…_gericht_starten` / `…_gericht_korb_1_starten` / `…_gericht_korb_2_starten`, `switch.…_korbe_tauschen_nachster_start` (goes off after the start), `sensor.…_gespeicherte_gerichte` (all dishes as attributes).
+
+```yaml
+action: cosori_airfryer.save_dish
+data:
+  device_id: <your fryer>
+  name: Pommes + Hähnchen
+  sync: true
+  basket_1: {food: Pommes, mode: airfry, temperature: 200, duration: 16, shake: true}
+  basket_2: {food: Hähnchenbrustfilet (gefroren), mode: airfry, temperature: 190, duration: 40}
+```
+
+```yaml
+action: cosori_airfryer.start_dish
+data:
+  device_id: <your fryer>
+  dish_id: <id from save_dish or the sensor>
+  part: all          # or chamber_1 / chamber_2
+  swap: false        # true: swap the baskets for this start only
+```
+
+## Shake reminder
+
+A separate feature for single baskets, with or without dishes: turn on `switch.…_korb_1_schuttel_erinnerung` (or basket 2) and you get a push at **half of the basket's cook time** to shake or turn the food. With Sync it counts the basket's own cook time, not the waiting time. A dish item with *Shake* turns the reminder on for that one cook (the message names the food). It uses the notification target from the options (without one: a message in the sidebar).
 
 ## Services
 

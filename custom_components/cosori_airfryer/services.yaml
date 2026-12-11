@@ -89,3 +89,88 @@ cancel_schedule:
       selector:
         device:
           integration: cosori_airfryer
+
+save_dish:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: cosori_airfryer
+    dish_id:
+      example: 3f2a9c1b7d
+      selector:
+        text:
+    name:
+      required: true
+      example: Pommes + Hähnchen
+      selector:
+        text:
+    sync:
+      default: true
+      selector:
+        boolean:
+    basket_1:
+      example: '{"food": "Pommes", "mode": "airfry", "temperature": 200, "duration": 16, "shake": true}'
+      selector:
+        object:
+    basket_2:
+      example: '{"food": "Hähnchenbrustfilet (gefroren)", "mode": "airfry", "temperature": 190, "duration": 40}'
+      selector:
+        object:
+
+duplicate_dish:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: cosori_airfryer
+    dish_id:
+      required: true
+      selector:
+        text:
+    name:
+      selector:
+        text:
+
+delete_dish:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: cosori_airfryer
+    dish_id:
+      required: true
+      selector:
+        text:
+    confirm:
+      required: true
+      default: false
+      selector:
+        boolean:
+
+start_dish:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: cosori_airfryer
+    dish_id:
+      selector:
+        text:
+    part:
+      default: all
+      selector:
+        select:
+          translation_key: dish_part
+          options:
+            - all
+            - chamber_1
+            - chamber_2
+    swap:
+      default: false
+      selector:
+        boolean:

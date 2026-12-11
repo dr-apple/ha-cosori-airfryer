@@ -242,6 +242,9 @@
       },
       "planned_start": {
         "name": "Geplanter Start"
+      },
+      "dishes": {
+        "name": "Gespeicherte Gerichte"
       }
     },
     "binary_sensor": {
@@ -273,6 +276,15 @@
       },
       "end_both": {
         "name": "Alles beenden"
+      },
+      "start_dish": {
+        "name": "Gericht starten"
+      },
+      "start_dish_chamber_1": {
+        "name": "Gericht Korb 1 starten"
+      },
+      "start_dish_chamber_2": {
+        "name": "Gericht Korb 2 starten"
       }
     },
     "select": {
@@ -319,6 +331,9 @@
           "start": "Startzeit",
           "finish": "Fertig-Zeit"
         }
+      },
+      "dish": {
+        "name": "Gericht"
       }
     },
     "number": {
@@ -338,6 +353,18 @@
       },
       "plan": {
         "name": "Zeitplan aktiv"
+      },
+      "dish_swap": {
+        "name": "Körbe tauschen (nächster Start)"
+      },
+      "shake": {
+        "name": "Schüttel-Erinnerung"
+      },
+      "shake_chamber_1": {
+        "name": "Korb 1 Schüttel-Erinnerung"
+      },
+      "shake_chamber_2": {
+        "name": "Korb 2 Schüttel-Erinnerung"
       }
     },
     "datetime": {
@@ -386,6 +413,13 @@
       "options": {
         "start": "Startzeit",
         "finish": "Fertig-Zeit"
+      }
+    },
+    "dish_part": {
+      "options": {
+        "all": "Ganzes Gericht",
+        "chamber_1": "Nur Korb 1",
+        "chamber_2": "Nur Korb 2"
       }
     }
   },
@@ -457,6 +491,94 @@
           "description": "Heißluftfritteuse"
         }
       }
+    },
+    "save_dish": {
+      "name": "Gericht speichern",
+      "description": "Speichert ein neues Gericht oder ändert ein bestehendes (mit dish_id): beide Körbe mit Zutat, Programm, Temperatur und Zeit, dazu Sync.",
+      "fields": {
+        "device_id": {
+          "name": "Fritteuse",
+          "description": "Die Fritteuse (Gerichte gelten für alle Fritteusen des Kontos)."
+        },
+        "dish_id": {
+          "name": "Gericht-ID",
+          "description": "Leer für ein neues Gericht, gesetzt zum Bearbeiten."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name des Gerichts."
+        },
+        "sync": {
+          "name": "Sync",
+          "description": "Beide Körbe werden gleichzeitig fertig: der kürzere wartet (längste Zeit minus eigene)."
+        },
+        "basket_1": {
+          "name": "Korb 1",
+          "description": "food, mode, temperature (°C), duration (Min.), shake (true/false). Leer = Korb nicht belegt."
+        },
+        "basket_2": {
+          "name": "Korb 2",
+          "description": "food, mode, temperature (°C), duration (Min.), shake (true/false). Leer = Korb nicht belegt."
+        }
+      }
+    },
+    "duplicate_dish": {
+      "name": "Gericht duplizieren",
+      "description": "Kopiert ein Gericht als Grundlage für eine Variante.",
+      "fields": {
+        "device_id": {
+          "name": "Fritteuse",
+          "description": "Die Fritteuse."
+        },
+        "dish_id": {
+          "name": "Gericht-ID",
+          "description": "Das zu kopierende Gericht."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name der Kopie (Standard: Name + „(Kopie)“)."
+        }
+      }
+    },
+    "delete_dish": {
+      "name": "Gericht löschen",
+      "description": "Löscht ein Gericht. Sicherheitsabfrage: confirm muss an sein.",
+      "fields": {
+        "device_id": {
+          "name": "Fritteuse",
+          "description": "Die Fritteuse."
+        },
+        "dish_id": {
+          "name": "Gericht-ID",
+          "description": "Das zu löschende Gericht."
+        },
+        "confirm": {
+          "name": "Bestätigen",
+          "description": "Muss an sein, sonst wird nichts gelöscht."
+        }
+      }
+    },
+    "start_dish": {
+      "name": "Gericht starten",
+      "description": "Startet ein gespeichertes Gericht oder einen Korb daraus. Tauschen vertauscht die Körbe nur für diesen Start, das gespeicherte Gericht bleibt unverändert.",
+      "fields": {
+        "device_id": {
+          "name": "Fritteuse",
+          "description": "Die Fritteuse."
+        },
+        "dish_id": {
+          "name": "Gericht-ID",
+          "description": "Leer: das in der Gericht-Auswahl gewählte Gericht."
+        },
+        "part": {
+          "name": "Was starten",
+          "description": "Ganzes Gericht oder nur Korb 1 / Korb 2."
+        },
+        "swap": {
+          "name": "Körbe tauschen",
+          "description": "Nur für diesen Start: die Zutat aus Korb 1 kommt in Korb 2 und umgekehrt."
+        }
+      }
     }
   },
   "exceptions": {
@@ -477,6 +599,21 @@
     },
     "plan_in_past": {
       "message": "Der geplante Start liegt in der Vergangenheit."
+    },
+    "unknown_dish": {
+      "message": "Das Gericht {dish} gibt es nicht."
+    },
+    "dish_empty": {
+      "message": "Ein Gericht braucht mindestens einen belegten Korb."
+    },
+    "dish_basket_empty": {
+      "message": "Nichts zu starten: dieser Korb von „{name}“ ist leer."
+    },
+    "delete_not_confirmed": {
+      "message": "„{name}“ wurde nicht gelöscht: bitte das Löschen bestätigen."
+    },
+    "no_dishes": {
+      "message": "Es ist noch kein Gericht gespeichert."
     }
   }
 }

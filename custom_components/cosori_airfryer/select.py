@@ -32,7 +32,61 @@ async def async_setup_entry(
             entities.append(ChamberSelect(coordinator, fryer))
         entities.append(ModeSelect(coordinator, fryer))
         entities.append(PlanTypeSelect(coordinator, fryer))
+        entities.append(DishSelect(coordinator, fryer))
     async_add_entities(entities)
+
+
+def dish_labels(coordinator: CosoriCoordinator) -> dict[str, str]:
+    """Unique option label per dish id (same names get a number)."""
+    labels: dict[str, str] = {}
+    seen: dict[str, int] = {}
+    for dish in coordinator.dishes.dishes.values():
+        name = dish.name or "?"
+        seen[name] = seen.get(name, 0) + 1
+        labels[dish.id] = name if seen[name] == 1 else f"{name} ({seen[name]})"
+    return labels
+
+
+class DishSelect(CosoriEntity, SelectEntity):
+    """The saved dish used by the dish buttons."""
+
+    _attr_translation_key = "dish"
+
+    def __init__(self, coordinator: CosoriCoordinator, fryer: VeSyncFryer) -> None:
+        """Initialize."""
+        super().__init__(coordinator, fryer, "dish")
+
+    async def async_added_to_hass(self) -> None:
+        """Follow dish and setting changes."""
+        await super().async_added_to_hass()
+        for listeners in (self.settings.listeners, self.coordinator.dishes.listeners):
+            listeners.append(self.async_write_ha_state)
+            self.async_on_remove(
+                lambda ls=listeners: ls.remove(self.async_write_ha_state)
+            )
+
+    @property
+    def options(self) -> list[str]:
+        """Names of the saved dishes."""
+        return list(dish_labels(self.coordinator).values())
+
+    @property
+    def current_option(self) -> str | None:
+        """The chosen dish (the first one if none was chosen)."""
+        labels = dish_labels(self.coordinator)
+        dish_id = self.settings.dish_id
+        if dish_id not in labels:
+            dish_id = next(iter(labels), None)
+        return labels.get(dish_id) if dish_id else None
+
+    async def async_select_option(self, option: str) -> None:
+        """Choose a dish; a pending swap is dropped."""
+        for dish_id, label in dish_labels(self.coordinator).items():
+            if label == option:
+                self.settings.dish_id = dish_id
+                self.settings.dish_swap = False
+                self.settings.notify()
+                return
 
 
 class _SettingSelect(CosoriEntity, SelectEntity):

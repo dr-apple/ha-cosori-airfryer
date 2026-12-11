@@ -207,6 +207,12 @@ class FinishNotifier:
                 fryer, name, self._text("single").format(n=n), f"basket_{n}"
             )
 
+    async def async_send(
+        self, fryer: VeSyncFryer, title: str, message: str, tag: str
+    ) -> None:
+        """Send a push to the configured target (also used by the shake reminder)."""
+        await self._async_send(fryer, title, message, tag)
+
     async def _async_send(
         self, fryer: VeSyncFryer, title: str, message: str, tag: str
     ) -> None:

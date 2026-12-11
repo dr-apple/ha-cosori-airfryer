@@ -20,6 +20,7 @@ from pyvesync.const import AirFryerChamber, AirFryerCookModes, AirFryerCookStatu
 
 from .const import CHAMBER_TO_OPTION
 from .coordinator import CosoriConfigEntry, CosoriCoordinator, chamber_states
+from .dishes import summary
 from .entity import CosoriEntity
 
 
@@ -145,6 +146,7 @@ async def async_setup_entry(
         if fryer.is_dual_chamber:
             entities.append(WorkChamberSensor(coordinator, fryer))
         entities.append(PlannedStartSensor(coordinator, fryer))
+        entities.append(DishesSensor(coordinator, fryer))
     async_add_entities(entities)
 
 
@@ -226,3 +228,46 @@ class PlannedStartSensor(CosoriEntity, SensorEntity):
         if not self.settings.plan_armed:
             return None
         return self.coordinator.plan_start_time(self.fryer.cid)
+
+
+class DishesSensor(CosoriEntity, SensorEntity):
+    """Number of saved dishes; the dishes themselves as attributes.
+
+    ``dishes`` lists every dish with its baskets as saved; ``selected`` is the
+    chosen dish with the basket assignment and Sync delays of the next start
+    (``swap`` already applied).
+    """
+
+    _attr_translation_key = "dishes"
+
+    def __init__(self, coordinator: CosoriCoordinator, fryer: VeSyncFryer) -> None:
+        """Initialize."""
+        super().__init__(coordinator, fryer, "dishes")
+
+    async def async_added_to_hass(self) -> None:
+        """Follow dish and setting changes."""
+        await super().async_added_to_hass()
+        for listeners in (self.settings.listeners, self.coordinator.dishes.listeners):
+            listeners.append(self.async_write_ha_state)
+            self.async_on_remove(
+                lambda ls=listeners: ls.remove(self.async_write_ha_state)
+            )
+
+    @property
+    def native_value(self) -> int:
+        """Number of saved dishes."""
+        return len(self.coordinator.dishes.dishes)
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        """All dishes (with Sync delays) and the chosen one."""
+        dishes = self.coordinator.dishes.dishes
+        selected = dishes.get(self.settings.dish_id or "") or next(
+            iter(dishes.values()), None
+        )
+        return {
+            "dishes": [summary(d) for d in dishes.values()],
+            "selected": summary(selected, self.settings.dish_swap) if selected else None,
+            "swap": self.settings.dish_swap,
+            "dual": self.fryer.is_dual_chamber,
+        }

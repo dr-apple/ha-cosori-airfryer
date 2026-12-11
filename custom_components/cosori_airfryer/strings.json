@@ -242,6 +242,9 @@
       },
       "planned_start": {
         "name": "Planned start"
+      },
+      "dishes": {
+        "name": "Saved dishes"
       }
     },
     "binary_sensor": {
@@ -273,6 +276,15 @@
       },
       "end_both": {
         "name": "End all"
+      },
+      "start_dish": {
+        "name": "Start dish"
+      },
+      "start_dish_chamber_1": {
+        "name": "Start dish basket 1"
+      },
+      "start_dish_chamber_2": {
+        "name": "Start dish basket 2"
       }
     },
     "select": {
@@ -319,6 +331,9 @@
           "start": "Start time",
           "finish": "Finish time"
         }
+      },
+      "dish": {
+        "name": "Dish"
       }
     },
     "number": {
@@ -338,6 +353,18 @@
       },
       "plan": {
         "name": "Planned start"
+      },
+      "dish_swap": {
+        "name": "Swap baskets (next start)"
+      },
+      "shake": {
+        "name": "Shake reminder"
+      },
+      "shake_chamber_1": {
+        "name": "Basket 1 Shake reminder"
+      },
+      "shake_chamber_2": {
+        "name": "Basket 2 Shake reminder"
       }
     },
     "datetime": {
@@ -386,6 +413,13 @@
       "options": {
         "start": "Start time",
         "finish": "Finish time"
+      }
+    },
+    "dish_part": {
+      "options": {
+        "all": "Whole dish",
+        "chamber_1": "Only basket 1",
+        "chamber_2": "Only basket 2"
       }
     }
   },
@@ -457,6 +491,94 @@
           "description": "Air fryer"
         }
       }
+    },
+    "save_dish": {
+      "name": "Save dish",
+      "description": "Saves a new dish or edits an existing one (with dish_id): both baskets with food, program, temperature and time, plus Sync.",
+      "fields": {
+        "device_id": {
+          "name": "Air fryer",
+          "description": "The fryer (dishes are shared by all fryers of the account)."
+        },
+        "dish_id": {
+          "name": "Dish ID",
+          "description": "Leave empty for a new dish; set to edit an existing one."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name of the dish."
+        },
+        "sync": {
+          "name": "Sync",
+          "description": "Both baskets finish together: the shorter one waits (longest time minus its own)."
+        },
+        "basket_1": {
+          "name": "Basket 1",
+          "description": "food, mode, temperature (°C), duration (min), shake (true/false). Empty = basket not used."
+        },
+        "basket_2": {
+          "name": "Basket 2",
+          "description": "food, mode, temperature (°C), duration (min), shake (true/false). Empty = basket not used."
+        }
+      }
+    },
+    "duplicate_dish": {
+      "name": "Duplicate dish",
+      "description": "Copies a dish as a starting point for a variant.",
+      "fields": {
+        "device_id": {
+          "name": "Air fryer",
+          "description": "The fryer."
+        },
+        "dish_id": {
+          "name": "Dish ID",
+          "description": "The dish to copy."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name of the copy (default: name + \"(Kopie)\")."
+        }
+      }
+    },
+    "delete_dish": {
+      "name": "Delete dish",
+      "description": "Deletes a dish. Safety check: confirm must be true.",
+      "fields": {
+        "device_id": {
+          "name": "Air fryer",
+          "description": "The fryer."
+        },
+        "dish_id": {
+          "name": "Dish ID",
+          "description": "The dish to delete."
+        },
+        "confirm": {
+          "name": "Confirm",
+          "description": "Must be on, otherwise nothing is deleted."
+        }
+      }
+    },
+    "start_dish": {
+      "name": "Start dish",
+      "description": "Starts a saved dish or one basket of it. Swap exchanges the baskets for this start only; the saved dish stays unchanged.",
+      "fields": {
+        "device_id": {
+          "name": "Air fryer",
+          "description": "The fryer."
+        },
+        "dish_id": {
+          "name": "Dish ID",
+          "description": "Empty: the dish chosen in the dish select."
+        },
+        "part": {
+          "name": "What to start",
+          "description": "Whole dish or only basket 1 / basket 2."
+        },
+        "swap": {
+          "name": "Swap baskets",
+          "description": "For this start only: basket 1's food goes into basket 2 and vice versa."
+        }
+      }
     }
   },
   "exceptions": {
@@ -477,6 +599,21 @@
     },
     "plan_in_past": {
       "message": "The planned start is in the past."
+    },
+    "unknown_dish": {
+      "message": "Dish {dish} does not exist."
+    },
+    "dish_empty": {
+      "message": "A dish needs at least one basket."
+    },
+    "dish_basket_empty": {
+      "message": "Nothing to start: this basket of \"{name}\" is empty."
+    },
+    "delete_not_confirmed": {
+      "message": "\"{name}\" was not deleted: confirm the deletion first."
+    },
+    "no_dishes": {
+      "message": "No dish saved yet."
     }
   }
 }

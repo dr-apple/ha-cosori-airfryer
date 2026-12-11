@@ -25,7 +25,7 @@ Integration für Cosori-Heißluftfritteusen aus der **VeSync-App** – gebaut un
 
 ## Inhalt
 
-- [Video](#video) · [Einrichtung](#einrichtung) · [Entitäten](#entitäten-twinfry) · [Zeitplan](#zeitplan-später-starten) · [Push & Live-Aktivität](#push-benachrichtigungen-pro-korb) · [Dashboard-Karte](#dashboard-karte) · [Dienste & Beispiele](#dienste) · [Fehlersuche](#fehlersuche)
+- [Video](#video) · [Einrichtung](#einrichtung) · [Entitäten](#entitäten-twinfry) · [Zeitplan](#zeitplan-später-starten) · [Push & Live-Aktivität](#push-benachrichtigungen-pro-korb) · [Dashboard-Karte](#dashboard-karte) · [Gerichte](#gerichte-beide-körbe) · [Schüttel-Erinnerung](#schüttel-erinnerung) · [Dienste & Beispiele](#dienste) · [Fehlersuche](#fehlersuche)
 
 ## Einrichtung
 
@@ -156,6 +156,44 @@ Alle Optionen lassen sich auch im Karten-Editor einstellen (Fritteuse, Modell, e
 | Bereit (Einstellungen pro Korb) | Start planen | Handy |
 |---|---|---|
 | <img src="docs/images/karte.png" alt="Karte im Ruhezustand" width="340"> | <img src="docs/images/zeitplan.png" alt="Zeitplan-Fenster" width="340"> | <img src="docs/images/handy.png" alt="Bedienansicht auf dem Handy" width="180"> |
+
+## Gerichte (beide Körbe)
+
+Speichere, was du oft machst – beide Körbe mit Zutat, Programm, Temperatur und Zeit – und starte es mit einem Tipp: in der Karte unter **🍽 Gerichte**, mit den Gericht-Tasten oder der Aktion `start_dish`.
+
+| Gerichte in der Karte | Gericht bearbeiten |
+|---|---|
+| <img src="docs/images/gerichte.png" alt="Gespeicherte Gerichte" width="360"> | <img src="docs/images/gericht-bearbeiten.png" alt="Gericht bearbeiten" width="360"> |
+
+- **Sync:** beide Körbe werden gleichzeitig fertig. Jeder Korb wartet *längste Zeit minus eigene*: Pommes 16 Min. + Hähnchen 40 Min. → das Hähnchen startet sofort, die Pommes nach 24 Min. Die Integration berechnet nur die Verzögerung; das Halten übernimmt das eigene Sync der Fritteuse (wie beim Drücken von Sync am Gerät), deshalb übersteht es auch einen Neustart von Home Assistant. Ohne Sync starten beide Körbe sofort.
+- **Einzelner Korb aus einem Gericht:** ▶ Korb 1 / ▶ Korb 2 startet nur diesen Korb mit seinen gespeicherten Einstellungen. Ein einzelner Korb ist keine eigene Preset-Art – er gehört immer zu einem Gericht.
+- **⇄ Körbe tauschen:** Die Einstellungen hängen an der Zutat, nicht an der Korbnummer. Tauschen legt die Pommes (200 °C, 16 Min.) in Korb 2 und das Hähnchen (190 °C, 40 Min.) in Korb 1 – **nur für diesen Start**; das gespeicherte Gericht bleibt unverändert. Dauerhaft änderst du es mit *Bearbeiten* oder *Duplizieren*.
+- **Bearbeiten, duplizieren, löschen:** Vor dem Löschen kommt eine Sicherheitsabfrage (Karte) bzw. braucht es `confirm: true` (Aktion).
+- Gerichte speichert Home Assistant dauerhaft (übersteht Neustarts); sie gelten für alle Fritteusen des Kontos.
+- Entitäten: `select.…_gericht` (gewähltes Gericht), `button.…_gericht_starten` / `…_gericht_korb_1_starten` / `…_gericht_korb_2_starten`, `switch.…_korbe_tauschen_nachster_start` (geht nach dem Start wieder aus), `sensor.…_gespeicherte_gerichte` (alle Gerichte als Attribute).
+
+```yaml
+action: cosori_airfryer.save_dish
+data:
+  device_id: <deine Fritteuse>
+  name: Pommes + Hähnchen
+  sync: true
+  basket_1: {food: Pommes, mode: airfry, temperature: 200, duration: 16, shake: true}
+  basket_2: {food: Hähnchenbrustfilet (gefroren), mode: airfry, temperature: 190, duration: 40}
+```
+
+```yaml
+action: cosori_airfryer.start_dish
+data:
+  device_id: <deine Fritteuse>
+  dish_id: <ID aus save_dish oder dem Sensor>
+  part: all          # oder chamber_1 / chamber_2
+  swap: false        # true: Körbe nur für diesen Start tauschen
+```
+
+## Schüttel-Erinnerung
+
+Eine eigene Funktion für einzelne Körbe, mit oder ohne Gericht: Schalte `switch.…_korb_1_schuttel_erinnerung` (bzw. Korb 2) ein und du bekommst bei **der Hälfte der Garzeit** dieses Korbs eine Push-Nachricht zum Schütteln oder Wenden. Bei Sync zählt die eigene Garzeit des Korbs, nicht die Wartezeit. Ein Gericht-Korb mit *Schütteln* schaltet die Erinnerung für diesen einen Garvorgang ein (die Nachricht nennt die Zutat). Sie nutzt das Benachrichtigungsziel aus den Optionen (ohne Ziel: eine Meldung in der Seitenleiste).
 
 ## Dienste
 

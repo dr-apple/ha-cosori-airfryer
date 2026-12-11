@@ -32,6 +32,13 @@ const T = {
     planDo: "Planen", planCancel: "Zeitplan löschen", planStarts: "Startet", planFinishes: "fertig ca.",
     planWill: "Wird gestartet mit", planArmed: "Geplant", planHint: "Einstellungen werden beim Planen übernommen.",
     days: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"], today: "heute", tomorrow: "morgen", whole2: "Ganzer Korb",
+    dishes: "Gerichte", dishNew: "Neues Gericht", dishNone: "Noch keine Gerichte gespeichert. Leg dein erstes an – z. B. Pommes in Korb 1 und Hähnchen in Korb 2.",
+    dishStart: "Starten", dishSwap: "Körbe tauschen", dishSwapped: "getauscht (nur dieser Start)", dishEdit: "Bearbeiten",
+    dishDup: "Duplizieren", dishDel: "Löschen", dishDelQ: "„{n}“ wirklich löschen? Das lässt sich nicht rückgängig machen.",
+    cancel: "Abbrechen", save: "Speichern", dishName: "Name", food: "Zutat", empty: "leer", used: "belegt",
+    waits: "startet nach {m} min", shake: "Schütteln", shakeHint: "Push bei Halbzeit zum Schütteln/Wenden",
+    syncHint: "Beide Körbe werden gleichzeitig fertig", program: "Programm", temp: "Temperatur", time: "Zeit",
+    started: "Gestartet", needName: "Bitte einen Namen eingeben", needBasket: "Mindestens ein Korb muss belegt sein",
   },
   en: {
     modes: { airfry: "AIR FRY", roast: "ROAST", bake: "BAKE", grill: "GRILL", reheat: "REHEAT", dry: "DRY" },
@@ -49,6 +56,13 @@ const T = {
     planDo: "Schedule", planCancel: "Delete schedule", planStarts: "Starts", planFinishes: "done approx.",
     planWill: "Will start with", planArmed: "Scheduled", planHint: "Settings are frozen when scheduling.",
     days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], today: "today", tomorrow: "tomorrow", whole2: "Whole basket",
+    dishes: "Dishes", dishNew: "New dish", dishNone: "No dishes saved yet. Create your first one – e.g. fries in basket 1 and chicken in basket 2.",
+    dishStart: "Start", dishSwap: "Swap baskets", dishSwapped: "swapped (this start only)", dishEdit: "Edit",
+    dishDup: "Duplicate", dishDel: "Delete", dishDelQ: "Really delete \u201c{n}\u201d? This cannot be undone.",
+    cancel: "Cancel", save: "Save", dishName: "Name", food: "Food", empty: "empty", used: "used",
+    waits: "starts after {m} min", shake: "Shake", shakeHint: "Push at half time to shake/turn",
+    syncHint: "Both baskets finish together", program: "Program", temp: "Temperature", time: "Time",
+    started: "Started", needName: "Please enter a name", needBasket: "At least one basket must be used",
   },
 };
 
@@ -59,17 +73,17 @@ const T = {
  */
 const SKINS = {
   twinfry: { name: "Dual Blaze TwinFry (CAF-TF101S / TF102S)", panel: [27.5, 16, 46, 18.5], exact: true,
-             chips: [[21.5, 50.5], [78.5, 50.5]], one: [50, 50.5], chipW: 27, plan: [50, 58.5] },
+             chips: [[21.5, 50.5], [78.5, 50.5]], one: [50, 50.5], chipW: 27, plan: [43, 58.5], dish: [57, 58.5] },
   turbotower: { name: "Turbo Tower Pro Smart (CAF-DC111S / DC113S / DC123S)", panel: [32.4, 6.2, 35.3, 20.5],
-             chips: [[15, 45], [85, 45]], one: [15, 45], chipW: 26, plan: [85, 66] },
+             chips: [[15, 45], [85, 45]], one: [15, 45], chipW: 26, plan: [85, 66], dish: [85, 74] },
   dualblaze: { name: "Dual Blaze 6.8 Qt (CAF-P583S)", panel: [29.8, 9.6, 40.4, 23],
-             chips: [[15, 45], [85, 45]], one: [14.5, 45], chipW: 25, plan: [14.5, 66] },
+             chips: [[15, 45], [85, 45]], one: [14.5, 45], chipW: 25, plan: [14.5, 66], dish: [14.5, 74] },
   turboblaze: { name: "TurboBlaze 6 Qt (CAF-DC601S)", panel: [27.8, 15, 44.4, 22],
-             chips: [[11.5, 45], [88.5, 45]], one: [11.5, 45], chipW: 20.5, plan: [11.5, 66] },
+             chips: [[11.5, 45], [88.5, 45]], one: [11.5, 45], chipW: 20.5, plan: [11.5, 66], dish: [11.5, 74] },
   cs158: { name: "Smart / Pro 5.8 Qt (CS158 / CS137)", panel: [31.6, 18, 36.8, 18.5],
-           chips: [[14, 45], [86, 45]], one: [14, 45], chipW: 24.5, plan: [14, 66] },
+           chips: [[14, 45], [86, 45]], one: [14, 45], chipW: 24.5, plan: [14, 66], dish: [14, 74] },
   cs358: { name: "Pro II 5.8 Qt (CS358)", panel: [29.8, 15, 40.4, 22],
-           chips: [[13.5, 45], [86.5, 45]], one: [13.5, 45], chipW: 24, plan: [13.5, 66] },
+           chips: [[13.5, 45], [86.5, 45]], one: [13.5, 45], chipW: 24, plan: [13.5, 66], dish: [13.5, 74] },
 };
 const SKIN_BY_MODEL = [
   [/^CAF-TF10/i, "twinfry"], [/^CAF-DC1[0-2]/i, "turbotower"], [/^CAF-P58/i, "dualblaze"],
@@ -178,6 +192,31 @@ const CSS = `
   .plan .row button { flex:1; border:none; border-radius:12px; padding:13px; font:700 16px system-ui; cursor:pointer; }
   .plan .go { background:#ff9a3c; color:#1d1d1f; }
   .plan .del { background:rgba(255,80,60,.18); color:#ff8a7a; }
+  .dlist { display:flex; flex-direction:column; gap:12px; margin-top:4px; }
+  .dish { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.09); border-radius:14px; padding:12px 14px; }
+  .dish .dh { display:flex; align-items:center; gap:8px; font-weight:700; font-size:17px; margin-bottom:6px; }
+  .badge { font:700 11px/1 system-ui; letter-spacing:.06em; padding:4px 8px; border-radius:8px; background:#ff9a3c; color:#1d1d1f; }
+  .badge.sw { background:rgba(255,255,255,.14); color:#f1f1f3; }
+  .bk { display:flex; gap:8px; align-items:baseline; font-size:14px; color:#d5d5d9; padding:3px 0; flex-wrap:wrap; }
+  .bk .n { flex:none; width:58px; color:#9a9aa0; font-weight:700; }
+  .bk b { color:#fff; } .bk i { color:#ffb36b; font-style:normal; font-size:13px; } .bk .e { color:#6f6f75; }
+  .acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .acts button { border:none; border-radius:10px; padding:9px 12px; font:600 14px system-ui; cursor:pointer; background:rgba(255,255,255,.1); color:#f1f1f3; }
+  .acts button.go { background:#ff9a3c; color:#1d1d1f; }
+  .acts button.on { background:rgba(255,154,60,.25); color:#ffb36b; }
+  .acts button.danger { background:rgba(255,80,60,.16); color:#ff8a7a; }
+  .acts button.armed { animation: armed .5s infinite alternate; }
+  .acts .sp { flex:1; }
+  .confirm { margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(255,80,60,.12); color:#ffb0a6; font-size:14px; }
+  .form label { display:block; font-size:13px; color:#a9a9ae; margin:10px 0 4px; }
+  .form input[type=text], .form input[type=number], .form select { width:100%; box-sizing:border-box; font:600 16px system-ui; padding:9px 10px;
+      border-radius:10px; border:1px solid rgba(255,255,255,.2); background:#1f1f22; color:#fff; color-scheme:dark; }
+  .form .bkf { background:rgba(255,255,255,.04); border-radius:12px; padding:4px 12px 12px; margin-top:12px; }
+  .form .bkf.off .fields { display:none; }
+  .form .grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .form .chk { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:14px; color:#e8e8ea; }
+  .form .chk input { width:18px; height:18px; accent-color:#ff9a3c; }
+  .form .hd { display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-weight:700; }
   @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:.3 } }
   @keyframes glow { 0%,100% { box-shadow:0 0 .4cqw rgba(255,140,40,.4) } 50% { box-shadow:0 0 1.4cqw rgba(255,140,40,.95) } }
   @keyframes armed { from { box-shadow:0 0 .4cqw rgba(255,80,60,.5) } to { box-shadow:0 0 1.8cqw rgba(255,80,60,1) } }
@@ -231,7 +270,8 @@ function panelHTML(withChips, skin, caps, image) {
       ${withChips ? `<div class="chip" data-k="c1" style="${z(c1[0], c1[1])};${cw}" data-x="${c1[0]}" data-act="info:1"></div>
       <div class="chip${caps.dual ? "" : " hidden"}" data-k="c2" style="${z(c2[0], c2[1])};${cw}" data-act="info:2"></div>
       <div class="hint hidden" data-k="hint"></div>
-      <div class="planbtn" data-k="planbtn" style="${z(skin.plan[0], skin.plan[1])}" data-act="plan"></div>` : ""}
+      <div class="planbtn" data-k="planbtn" style="${z(skin.plan[0], skin.plan[1])}" data-act="plan"></div>
+      <div class="planbtn" data-k="dishbtn" style="${z(skin.dish[0], skin.dish[1])}" data-act="dishes"></div>` : ""}
     </div>`;
 }
 
@@ -391,6 +431,7 @@ class CosoriAirfryerCard extends HTMLElement {
         <div class="zoom" style="aspect-ratio:${zg.aspect}">${panelHTML(false, this._skin, this._caps, this._config.image).replace('<div class="wrap', `<div style="width:${zg.width}%;left:${zg.left}%;top:${zg.top}%" class="wrap`)}</div>
         <div class="chips"><div class="chip" data-k="c1" data-act="info:1"></div><div class="chip${this._caps.dual ? "" : " hidden"}" data-k="c2" data-act="info:2"></div></div>
         <div class="planbtn" data-k="planbtn" data-act="plan"></div>
+        <div class="planbtn" data-k="dishbtn" data-act="dishes"></div>
         <div class="toast"></div>
       </div></div>`;
     sr.querySelector(".pop").addEventListener("click", (ev) => {
@@ -406,6 +447,8 @@ class CosoriAirfryerCard extends HTMLElement {
   }
 
   _closePopup() {
+    this._dishRender = null;
+    this._dishKey = null;
     if (!this._pop) return;
     this._pop.remove();
     this._pop = null;
@@ -569,6 +612,176 @@ class CosoriAirfryerCard extends HTMLElement {
     this._pop = host;
   }
 
+  /* ---------------- saved dishes ---------------- */
+
+  _dishData() {
+    return this._st("dishes")?.attributes || { dishes: [], dual: this._caps.dual };
+  }
+
+  _sheet(inner, width = 520) {
+    this._closePopup();
+    const host = document.createElement("div");
+    host.className = "cosori-airfryer-popup";
+    const sr = host.attachShadow({ mode: "open" });
+    sr.innerHTML = `<style>${CSS}</style><div class="pop"><div class="sheet plan" style="width:min(${width}px,100%)">
+      <button class="x" title="${this._t.close}">✕</button><div class="body">${inner}</div><div class="toast"></div></div></div>`;
+    sr.querySelector(".pop").addEventListener("click", (ev) => ev.target.classList.contains("pop") && this._closePopup());
+    sr.querySelector(".x").addEventListener("click", () => this._closePopup());
+    this._escHandler = (ev) => ev.key === "Escape" && this._closePopup();
+    window.addEventListener("keydown", this._escHandler);
+    document.body.appendChild(host);
+    this._pop = host;
+    return sr;
+  }
+
+  _sheetToast(sr, msg) {
+    const el = sr.querySelector(".toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(this._sheetT);
+    this._sheetT = setTimeout(() => el.classList.remove("show"), 3000);
+  }
+
+  async _svc(service, data, sr) {
+    try {
+      return await this._hass.callWS({ type: "call_service", domain: "cosori_airfryer", service,
+        service_data: { device_id: this._dev, ...data }, return_response: ["save_dish", "duplicate_dish"].includes(service) });
+    } catch (err) {
+      if (sr) this._sheetToast(sr, err?.message || String(err));
+      throw err;
+    }
+  }
+
+  /* Same rule as the integration (dishes.py): swap is for one start only; with
+     Sync each basket waits "longest minus own". Display only. */
+  _assign(dish, swap) {
+    const [a, b] = dish.items;
+    const as = swap ? { 1: b, 2: a } : { 1: a, 2: b };
+    const filled = Object.entries(as).filter(([, i]) => i);
+    const longest = Math.max(0, ...filled.map(([, i]) => i.duration_min));
+    const delay = {};
+    for (const [n, i] of filled) delay[n] = dish.sync && filled.length === 2 ? longest - i.duration_min : 0;
+    return { as, delay };
+  }
+
+  _openDishes() {
+    const t = this._t;
+    const sr = this._sheet(`<h2>🍽 ${t.dishes}</h2><div class="dlist"></div>
+      <div class="row"><button class="go new">＋ ${t.dishNew}</button></div>`);
+    this._dishSwap = this._dishSwap || {};
+    const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const render = () => {
+      const { dishes = [], dual } = this._dishData();
+      const list = sr.querySelector(".dlist");
+      if (!dishes.length) { list.innerHTML = `<div class="muted">${t.dishNone}</div>`; return; }
+      list.innerHTML = dishes.map((d) => {
+        const swap = dual && !!this._dishSwap[d.id];
+        const { as, delay } = this._assign(d, swap);
+        const line = (n) => {
+          const i = as[n];
+          if (!i) return `<div class="bk"><span class="n">${t.basket} ${n}</span><span class="e">– ${t.empty} –</span></div>`;
+          return `<div class="bk"><span class="n">${dual ? `${t.basket} ${n}` : t.basket}</span><b>${esc(i.food) || "–"}</b>
+            ${t.modesLong[i.mode] || esc(i.mode)} · ${i.temperature}°C · ${i.duration_min} min${i.shake ? " · 🤚" : ""}
+            ${delay[n] ? `<i>${t.waits.replace("{m}", delay[n])}</i>` : ""}</div>`;
+        };
+        const both = as[1] && as[2];
+        return `<div class="dish" data-id="${d.id}">
+          <div class="dh">${esc(d.name)} ${d.sync && both && dual ? '<span class="badge">SYNC</span>' : ""}${swap ? `<span class="badge sw">⇄ ${t.dishSwapped}</span>` : ""}</div>
+          ${line(1)}${dual ? line(2) : ""}
+          <div class="acts">
+            <button class="go" data-a="start:all">▶ ${t.dishStart}</button>
+            ${dual && both ? `<button data-a="start:chamber_1">▶ ${t.basket} 1</button><button data-a="start:chamber_2">▶ ${t.basket} 2</button>
+              <button data-a="swap" class="${swap ? "on" : ""}">⇄ ${t.dishSwap}</button>` : ""}
+          </div>
+          <div class="acts"><button data-a="edit">✎ ${t.dishEdit}</button><button data-a="dup">⧉ ${t.dishDup}</button>
+            <span class="sp"></span><button class="danger" data-a="del">🗑 ${t.dishDel}</button></div>
+          <div class="confirm hidden">${t.dishDelQ.replace("{n}", esc(d.name))}
+            <div class="acts"><button data-a="delno">${t.cancel}</button><button class="danger" data-a="delyes">🗑 ${t.dishDel}</button></div></div>
+        </div>`;
+      }).join("");
+    };
+    this._dishRender = render;
+    this._dishKey = JSON.stringify(this._st("dishes")?.attributes?.dishes || []);
+    render();
+    sr.querySelector(".new").addEventListener("click", () => this._editDish(null));
+    sr.querySelector(".dlist").addEventListener("click", async (ev) => {
+      const btn = ev.composedPath().find((n) => n.dataset?.a);
+      if (!btn) return;
+      const card = btn.closest(".dish");
+      const id = card.dataset.id;
+      const dish = (this._dishData().dishes || []).find((d) => d.id === id);
+      const [act, part] = btn.dataset.a.split(":");
+      if (act === "swap") { this._dishSwap[id] = !this._dishSwap[id]; return render(); }
+      if (act === "edit") return this._editDish(dish);
+      if (act === "dup") return this._svc("duplicate_dish", { dish_id: id }, sr);
+      if (act === "del") return card.querySelector(".confirm").classList.remove("hidden");
+      if (act === "delno") return card.querySelector(".confirm").classList.add("hidden");
+      if (act === "delyes") return this._svc("delete_dish", { dish_id: id, confirm: true }, sr);
+      if (act === "start") {
+        if (!btn.classList.contains("armed")) {
+          sr.querySelectorAll(".armed").forEach((b) => b.classList.remove("armed"));
+          btn.classList.add("armed");
+          this._sheetToast(sr, t.confirmStart);
+          clearTimeout(this._dishArmT);
+          this._dishArmT = setTimeout(() => btn.classList.remove("armed"), 3500);
+          return;
+        }
+        btn.classList.remove("armed");
+        await this._svc("start_dish", { dish_id: id, part, swap: !!this._dishSwap[id] }, sr);
+        this._dishSwap[id] = false; // swapping is for one start only
+        this._sheetToast(sr, `${t.started}: ${dish?.name || ""}`);
+        setTimeout(() => this._closePopup(), 900);
+      }
+    });
+  }
+
+  _editDish(dish) {
+    const t = this._t;
+    const dual = this._dishData().dual ?? this._caps.dual;
+    const modes = this._st("mode")?.attributes?.options || MODES;
+    const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const items = dish ? dish.items : [{ food: "", mode: "airfry", temperature: 200, duration_min: 15, shake: false }, null];
+    const block = (n) => {
+      const i = items[n - 1];
+      const v = i || { food: "", mode: "airfry", temperature: 200, duration_min: 15, shake: false };
+      return `<div class="bkf ${i ? "" : "off"}" data-n="${n}">
+        <div class="hd"><span>${dual ? `${t.basket} ${n}` : t.basket}</span>
+          ${dual ? `<label class="chk" style="margin:0"><input type="checkbox" class="use" ${i ? "checked" : ""}> ${t.used}</label>` : ""}</div>
+        <div class="fields">
+          <label>${t.food}</label><input type="text" class="food" maxlength="40" value="${esc(v.food)}">
+          <div class="grid">
+            <div><label>${t.program}</label><select class="mode">${modes.map((m) => `<option value="${m}" ${m === v.mode ? "selected" : ""}>${t.modesLong[m] || m}</option>`).join("")}</select></div>
+            <div><label>${t.temp} °C</label><input type="number" class="temp" min="40" max="240" step="5" value="${v.temperature}"></div>
+            <div><label>${t.time} min</label><input type="number" class="dur" min="1" max="240" step="1" value="${v.duration_min}"></div>
+          </div>
+          <label class="chk"><input type="checkbox" class="shake" ${v.shake ? "checked" : ""}> ${t.shake} <span class="muted" style="margin:0">– ${t.shakeHint}</span></label>
+        </div></div>`;
+    };
+    const sr = this._sheet(`<h2>${dish ? `✎ ${esc(dish.name)}` : `＋ ${t.dishNew}`}</h2>
+      <div class="form"><label>${t.dishName}</label><input type="text" class="name" maxlength="60" value="${esc(dish?.name || "")}">
+      ${dual ? `<label class="chk"><input type="checkbox" class="sync" ${dish ? (dish.sync ? "checked" : "") : "checked"}> SYNC – ${t.syncHint}</label>` : ""}
+      ${block(1)}${dual ? block(2) : ""}</div>
+      <div class="row"><button class="del back">${t.cancel}</button><button class="go save">${t.save}</button></div>`);
+    sr.querySelectorAll(".use").forEach((c) => c.addEventListener("change", () => c.closest(".bkf").classList.toggle("off", !c.checked)));
+    sr.querySelector(".back").addEventListener("click", () => this._openDishes());
+    sr.querySelector(".save").addEventListener("click", async () => {
+      const name = sr.querySelector(".name").value.trim();
+      if (!name) return this._sheetToast(sr, t.needName);
+      const read = (n) => {
+        const b = sr.querySelector(`.bkf[data-n="${n}"]`);
+        if (!b || b.classList.contains("off")) return null;
+        return { food: b.querySelector(".food").value.trim(), mode: b.querySelector(".mode").value,
+          temperature: Number(b.querySelector(".temp").value), duration: Number(b.querySelector(".dur").value),
+          shake: b.querySelector(".shake").checked };
+      };
+      const data = { name, sync: dual ? sr.querySelector(".sync").checked : false, basket_1: read(1), basket_2: dual ? read(2) : null };
+      if (!data.basket_1 && !data.basket_2) return this._sheetToast(sr, t.needBasket);
+      if (dish) data.dish_id = dish.id;
+      try { await this._svc("save_dish", data, sr); } catch (err) { return; }
+      this._openDishes();
+    });
+  }
+
   _chState(n) {
     return this._val(`status_chamber_${n}`) || "standby";
   }
@@ -622,6 +835,7 @@ class CosoriAirfryerCard extends HTMLElement {
     if (kind === "info") return this._moreInfo(`status_chamber_${arg}`);
     if (kind === "disp") return;
     if (kind === "plan") return this._openPlan();
+    if (kind === "dishes") return this._openDishes();
     if (kind === "zone") return this._call("select", "select_option", "chamber", { option: arg });
     if (kind === "link") {
       if (!this._e[arg]) return;
@@ -657,6 +871,10 @@ class CosoriAirfryerCard extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._card) return;
+    if (this._pop && this._dishRender && this._pop.shadowRoot.querySelector(".dlist")) {
+      const key = JSON.stringify(this._st("dishes")?.attributes?.dishes || []);
+      if (key !== this._dishKey) { this._dishKey = key; this._dishRender(); }
+    }
     for (const root of this._roots()) this._renderRoot(root);
   }
 
@@ -736,6 +954,12 @@ class CosoriAirfryerCard extends HTMLElement {
       pb.classList.toggle("on", planOn);
       pb.textContent = planOn ? `⏰ ${t.planStarts} ${this._when(this._st("plan")?.attributes.start_time)}` : `⏰ ${t.plan}`;
       pb.classList.toggle("hidden", !this._e.plan);
+    }
+    const db = q("dishbtn");
+    if (db) {
+      const n = Number(this._val("dishes")) || 0;
+      db.textContent = `🍽 ${t.dishes}${n ? ` (${n})` : ""}`;
+      db.classList.toggle("hidden", !this._e.dishes);
     }
     if (planOn && !busy && online) tag.textContent = `⏰ ${this._when(this._st("plan")?.attributes.start_time)}`;
     const hint = q("hint");
