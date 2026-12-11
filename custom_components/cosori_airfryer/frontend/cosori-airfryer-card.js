@@ -173,7 +173,9 @@ const CSS = `
   /* popup */
   .pop { position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; padding:12px; box-sizing:border-box; }
   .pop.inline { position:relative; inset:auto; z-index:auto; background:none; padding:0; display:block; }
-  .pop.inline .sheet { width:100% !important; max-height:none; box-shadow:none; border-radius:var(--ha-card-border-radius, 12px); }
+  .pop.inline .sheet { width:100% !important; max-height:none; box-shadow:none; border-radius:0 0 var(--ha-card-border-radius, 12px) var(--ha-card-border-radius, 12px);
+       border-top:1px solid rgba(255,154,60,.35); animation: fold .25s ease-out; }
+  @keyframes fold { from { opacity:0; transform:translateY(-8px) } to { opacity:1; transform:none } }
   .sheet { position:relative; width:min(1000px, 100%); max-height:100%; overflow:auto; background:#141416; border-radius:18px; padding:12px; box-sizing:border-box;
            box-shadow:0 20px 60px rgba(0,0,0,.6); }
   .zoom { position:relative; width:100%; aspect-ratio:560/185; overflow:hidden; border-radius:12px; }
@@ -406,7 +408,11 @@ class CosoriAirfryerCard extends HTMLElement {
     root.addEventListener("click", (ev) => {
       const path = ev.composedPath();
       if (!fromPopup && this._compact) {
-        if (path.some((n) => n.classList?.contains("wrap"))) this._openPopup();
+        if (path.some((n) => n.classList?.contains("wrap"))) {
+          // folded open below the card: a second tap folds it away again
+          if (this._pop && this._popInline) this._closePopup();
+          else this._openPopup();
+        }
         return;
       }
       const el = path.find((n) => n.dataset && n.dataset.act);
@@ -461,7 +467,8 @@ class CosoriAirfryerCard extends HTMLElement {
 
   /* Inside a pop-up (bubble-card, browser_mod, a dialog) an overlay on the
      page would count as a tap outside and close that pop-up. There the card
-     shows its views (control view, schedule, dishes, editor) inside itself. */
+     stays as it is and its views (control view, schedule, dishes, editor)
+     fold open below it, like an accordion. */
   _inPopup() {
     if (this._config.inline === true) return true;
     if (this._config.inline === false) return false;
@@ -478,9 +485,9 @@ class CosoriAirfryerCard extends HTMLElement {
     const inline = this._inPopup();
     if (inline) {
       host.shadowRoot.querySelector(".pop")?.classList.add("inline");
-      this._card.style.display = "none";
+      host.classList.add("fold");
       this.shadowRoot.querySelector("ha-card").appendChild(host);
-      try { host.scrollIntoView({ block: "nearest" }); } catch (e) { /* old browsers */ }
+      try { host.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) { /* old browsers */ }
     } else {
       document.body.appendChild(host);
     }
@@ -494,7 +501,6 @@ class CosoriAirfryerCard extends HTMLElement {
     if (!this._pop) return;
     this._pop.remove();
     this._pop = null;
-    if (this._popInline && this._card) this._card.style.display = "";
     this._popInline = false;
     window.removeEventListener("keydown", this._escHandler);
   }

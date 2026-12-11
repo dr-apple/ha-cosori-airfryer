@@ -143,7 +143,7 @@ type: custom:cosori-airfryer-card
 
 Alle Optionen lassen sich auch im Karten-Editor einstellen (Fritteuse, Modell, eigenes Bild).
 
-In einem Pop-up (bubble-card, browser_mod, Dialog) öffnet die Karte ihre Ansichten – Bedienansicht, Zeitplan, Gerichte, Gericht-Editor – **in sich selbst** statt über der Seite, damit ein Tipp das Pop-up nicht schließt. Erzwingen mit `inline: true` bzw. `inline: false`.
+In einem Pop-up (bubble-card, browser_mod, Dialog) klappt die Karte ihre Ansichten – Bedienansicht, Zeitplan, Gerichte, Gericht-Editor – **unter sich auf** (nochmal tippen oder ✕ klappt zu) statt sie über der Seite zu öffnen, damit ein Tipp das Pop-up nicht schließt. Erzwingen mit `inline: true` bzw. `inline: false`.
 
 - **Display** zeigt beim Garen Temperatur und Restzeit (läuft sekündlich mit), sonst die Start-Einstellungen.
 - **Pfeile** links/rechts: Temperatur bzw. Garzeit ändern.
