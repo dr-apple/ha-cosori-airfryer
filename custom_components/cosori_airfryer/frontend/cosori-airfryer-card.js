@@ -7,6 +7,8 @@
  *   model: <optional: twinfry | turbotower | dualblaze | turboblaze | cs158 | cs358; auto-detected>
  *   image: <optional own picture URL; front view, 4:3>
  *   ask_save: <optional false: do not ask after a start whether to save it as a dish>
+ *   inline: <optional true/false: show views inside the card instead of an overlay;
+ *            automatic: inside a pop-up (bubble-card, browser_mod, dialog)>
  *
  * Wide card (>= 640 px): the photo itself is the remote control.
  * Narrow card: the photo shows the live state; a tap opens a large control
@@ -170,6 +172,8 @@ const CSS = `
   .toast.show { opacity:1; }
   /* popup */
   .pop { position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; padding:12px; box-sizing:border-box; }
+  .pop.inline { position:relative; inset:auto; z-index:auto; background:none; padding:0; display:block; }
+  .pop.inline .sheet { width:100% !important; max-height:none; box-shadow:none; border-radius:var(--ha-card-border-radius, 12px); }
   .sheet { position:relative; width:min(1000px, 100%); max-height:100%; overflow:auto; background:#141416; border-radius:18px; padding:12px; box-sizing:border-box;
            box-shadow:0 20px 60px rgba(0,0,0,.6); }
   .zoom { position:relative; width:100%; aspect-ratio:560/185; overflow:hidden; border-radius:12px; }
@@ -451,9 +455,37 @@ class CosoriAirfryerCard extends HTMLElement {
     this._bindClicks(sr.querySelector(".sheet"), true);
     this._escHandler = (ev) => ev.key === "Escape" && this._closePopup();
     window.addEventListener("keydown", this._escHandler);
-    document.body.appendChild(host);
-    this._pop = host;
+    this._mount(host);
     this._render();
+  }
+
+  /* Inside a pop-up (bubble-card, browser_mod, a dialog) an overlay on the
+     page would count as a tap outside and close that pop-up. There the card
+     shows its views (control view, schedule, dishes, editor) inside itself. */
+  _inPopup() {
+    if (this._config.inline === true) return true;
+    if (this._config.inline === false) return false;
+    let el = this.parentNode || this.getRootNode()?.host;
+    while (el) {
+      const n = el.localName || "";
+      if (n === "bubble-card" || n.includes("dialog") || n.includes("pop-up") || n.includes("popup")) return true;
+      el = el.parentNode || el.host;
+    }
+    return false;
+  }
+
+  _mount(host) {
+    const inline = this._inPopup();
+    if (inline) {
+      host.shadowRoot.querySelector(".pop")?.classList.add("inline");
+      this._card.style.display = "none";
+      this.shadowRoot.querySelector("ha-card").appendChild(host);
+      try { host.scrollIntoView({ block: "nearest" }); } catch (e) { /* old browsers */ }
+    } else {
+      document.body.appendChild(host);
+    }
+    this._pop = host;
+    this._popInline = inline;
   }
 
   _closePopup() {
@@ -462,6 +494,8 @@ class CosoriAirfryerCard extends HTMLElement {
     if (!this._pop) return;
     this._pop.remove();
     this._pop = null;
+    if (this._popInline && this._card) this._card.style.display = "";
+    this._popInline = false;
     window.removeEventListener("keydown", this._escHandler);
   }
 
@@ -618,8 +652,7 @@ class CosoriAirfryerCard extends HTMLElement {
     sr.querySelector(".x").addEventListener("click", () => this._closePopup());
     this._escHandler = (ev) => ev.key === "Escape" && this._closePopup();
     window.addEventListener("keydown", this._escHandler);
-    document.body.appendChild(host);
-    this._pop = host;
+    this._mount(host);
   }
 
   /* ---------------- saved dishes ---------------- */
@@ -639,8 +672,7 @@ class CosoriAirfryerCard extends HTMLElement {
     sr.querySelector(".x").addEventListener("click", () => this._closePopup());
     this._escHandler = (ev) => ev.key === "Escape" && this._closePopup();
     window.addEventListener("keydown", this._escHandler);
-    document.body.appendChild(host);
-    this._pop = host;
+    this._mount(host);
     return sr;
   }
 

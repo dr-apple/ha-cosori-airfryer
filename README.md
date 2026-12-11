@@ -147,6 +147,8 @@ type: custom:cosori-airfryer-card
 
 All options can also be set in the card editor (device, model, own picture).
 
+Inside a pop-up (bubble-card, browser_mod, a dialog) the card opens its views – control view, schedule, dishes, dish editor – **inside itself** instead of on top of the page, so taps do not close the pop-up. Force it with `inline: true` or `inline: false`.
+
 - **Display** shows temperature and remaining time while cooking (ticks every second), otherwise the start settings.
 - **Arrows** left/right: change temperature or cooking time.
 - **Programs** (air fry … dry): tap to select.
