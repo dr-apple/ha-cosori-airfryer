@@ -14,12 +14,12 @@ Integration for Cosori air fryers from the **VeSync app**. It was built and test
 
 ## Video
 
-| The integration | Update 0.7: every model |
-|---|---|
-| [![Video: Cosori TwinFry in Home Assistant (YouTube)](docs/images/video.jpg)](https://youtu.be/GIRd9z8hS3Y) | [![Video: every Cosori air fryer in Home Assistant – update 0.7 (YouTube)](docs/images/video-update.jpg)](https://youtu.be/Bi9EvaMAm6U) |
-| ▶ **[Watch on YouTube](https://youtu.be/GIRd9z8hS3Y)** (5 min): setup, dashboard card, Sync & Match, schedule and Live Activity on real hardware. · [Short](https://youtube.com/shorts/IZ2gLCG4rW4) | ▶ **[Watch on YouTube](https://youtu.be/Bi9EvaMAm6U)** (2 min): all models in the card, model picker in the card editor, Turbo Tower Pro Smart. · [Short](https://youtube.com/shorts/n0ahAuP3Y5Q) |
+| The integration | Update 0.7: every model | Update 0.8: saved dishes |
+|---|---|---|
+| [![Video: Cosori TwinFry in Home Assistant (YouTube)](docs/images/video.jpg)](https://youtu.be/GIRd9z8hS3Y) | [![Video: every Cosori air fryer in Home Assistant – update 0.7 (YouTube)](docs/images/video-update.jpg)](https://youtu.be/Bi9EvaMAm6U) | [![Video: air fryer favourite dishes with one tap – update 0.8 (YouTube)](docs/images/video-gerichte.jpg)](https://youtu.be/AJ0slX3W0qM) |
+| ▶ **[Watch on YouTube](https://youtu.be/GIRd9z8hS3Y)** (5 min): setup, dashboard card, Sync & Match, schedule and Live Activity on real hardware. · [Short](https://youtube.com/shorts/IZ2gLCG4rW4) | ▶ **[Watch on YouTube](https://youtu.be/Bi9EvaMAm6U)** (2 min): all models in the card, model picker in the card editor, Turbo Tower Pro Smart. · [Short](https://youtube.com/shorts/n0ahAuP3Y5Q) | ▶ **[Watch on YouTube](https://youtu.be/AJ0slX3W0qM)** (2 min): saved dishes for both baskets, swap baskets, apply for the alarm clock, shake reminder, use in pop-ups. · [Short](https://youtube.com/shorts/jqiUTPjZgCM) |
 
-Both videos are in German – YouTube can auto-translate the subtitles.
+All videos are in German – YouTube can auto-translate the subtitles.
 
 ## How it works
 
